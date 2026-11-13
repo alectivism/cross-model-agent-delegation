@@ -29,7 +29,7 @@ Not shared: the login, claude.ai connectors (each account's own claude.ai settin
 1. `/exit` in the session.
 2. `claude-personal --resume <id>` (or `claude --resume <id>` to go back). `--resume` with no ID opens a picker over every session from both logins.
 
-The full conversation history goes to whichever account continues it.
+The full conversation history goes to whichever account continues it. Under cmux, the `session-control` skill runs these steps itself (`session_ctl.py switch <name>`), compacting first when context is large.
 
 ## Running a task on the second login
 

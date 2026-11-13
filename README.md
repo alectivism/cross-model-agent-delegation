@@ -100,6 +100,7 @@ Install the half that matches the CLI you drive. Most people want one; installin
 cp -r for-claude-code/skills/cross-model-delegation ~/.claude/skills/
 mkdir -p ~/.claude/agents && cp for-claude-code/agents/*.md ~/.claude/agents/   # optional, model-pinned templates
 cp -r for-claude-code/skills/claude-accounts ~/.claude/skills/                     # optional, second Claude login
+cp -r for-claude-code/skills/session-control ~/.claude/skills/                     # optional, needs cmux: compact, switch logins, toggle MCP
 ```
 
 Upgrading from 2.x: the Claude Code skill and plugin were renamed from `delegate-to-codex` to `cross-model-delegation` in 3.0.0 when Gemini joined. Remove `~/.claude/skills/delegate-to-codex` (or uninstall the old plugin), install the new one, and update the guard hook path below.
@@ -246,6 +247,16 @@ claude-personal auth login                                    # once, in the bro
 
 Requires `python3`. Tested on macOS with Claude Code 2.1.318 on a Team seat plus a personal Max login.
 
+## Letting Claude compact and switch logins itself
+
+Claude can't run slash commands, so compacting at the right moment and moving a conversation to the other login used to wait on the user. If the session runs in [cmux](https://github.com/manaflow-ai/cmux), a terminal with a socket API, Claude can type those commands into its own pane. The [`session-control`](for-claude-code/skills/session-control/SKILL.md) skill's `session_ctl.py` waits for the idle prompt, types the command, and waits for it to finish. `cmux send` refuses while the prompt holds text the user hasn't sent, so the script waits and retries instead of typing over them.
+
+- **Compacting at a natural break:** `ctx-hint.py`, a UserPromptSubmit hook, reads the last turn's token usage from the transcript and, past 250k, adds a `CONTEXT <n>k` line. Claude then compacts at the end of a turn that finished a piece of work, and passes `/compact` instructions naming the open threads, paths and IDs the summary must keep. Automatic compaction stays as the backstop.
+- **Moving to another login:** when the ACCOUNTS line shows `switch=<name>`, a detached run of `session_ctl.py switch <name>` compacts first if context is 200k or more (a bare session already carries about 110k of system prompt and tools), types `/exit`, waits for the process to end, types `claude-<name> --resume <id>` with the original launch flags, and optionally checks the screen for the new account, stopping on a mismatch. It needs an exact session id from the process args or `--session`, never a guess. It double-forks, or `/exit` takes it down with the session.
+- **MCP servers mid-session:** editing `~/.claude.json` doesn't load a server into a running session; `session_ctl.py mcp enable <name>` types `/mcp enable` instead, so servers can start off by default and Claude turns one on when a task needs it.
+
+Tested end to end on macOS: a throwaway session compacted, exited, resumed on the second login, and answered the follow-up message. Outside cmux the skill tells the user which commands to type.
+
 ## Related
 
 The [Claude Code Playbook](https://www.alecfoster.com/tools/claude-code-playbook) ([repo](https://github.com/alectivism/claude-code-playbook)) is the wider setup this kit came out of: MCP strategy, subagent pinning, hooks, security, and 37 dated lessons.
@@ -260,6 +271,7 @@ See [`docs/org-instructions-cowork.md`](docs/org-instructions-cowork.md) for a p
 for-claude-code/                 install this half into ~/.claude
   skills/cross-model-delegation/   SKILL.md + codex-run.sh + codex-models.sh + codex-guard.sh + agy-run.sh (Gemini)
   skills/claude-accounts/          second Claude login: setup.sh, claude-alt.sh launcher, alt-run.sh, accounts.py, tests
+  skills/session-control/          cmux-driven /compact, login switch and /mcp toggles: session_ctl.py, ctx-hint.py hook, tests
   agents/                          model+effort-pinned Claude agent templates
 for-codex/                       install this half into ~/.codex
   skills/delegate-to-claude/       SKILL.md + claude-run.sh + claude-guard.sh
