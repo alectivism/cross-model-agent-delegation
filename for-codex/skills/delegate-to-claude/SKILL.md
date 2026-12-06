@@ -1,6 +1,6 @@
 ---
 name: delegate-to-claude
-description: Use when delegating any task from Codex to the Claude Code CLI (claude -p, "ask Claude", cross-model review, second opinion, offload to Claude, get a Claude verdict) or when choosing a Claude model/effort tier for a worker. Covers single calls and read-only vs write-capable workers.
+description: Use when delegating any task from Codex to the Claude Code CLI (claude -p, "ask Claude", cross-model review, second opinion, offload to Claude, get a Claude verdict) or when choosing a Claude model/effort tier for a worker. Covers single calls and read-only vs write-capable workers. Also reaches Gemini (agy, "ask Gemini") and Grok ("ask Grok") when the Claude Code half of this kit is installed.
 ---
 
 # Delegating to Claude Code
@@ -62,6 +62,20 @@ Read-only classes get `Read,Glob,Grep,TodoWrite` and nothing else. No Bash, no W
 - **Plan mode is the wrong lock for a worker:** `--permission-mode plan` does block writes including through Bash, but it also brings the interactive plan-mode framing: workers write plan documents into `~/.claude/plans/` and end on "shall I proceed?" instead of answering. Dropping Bash from the tool list is the stronger lock and the quieter one.
 - **There is no `-C`:** The CLI has no working-directory flag; the wrapper `cd`s and passes `--add-dir`.
 - **CLAUDE.md auto-discovery is on:** A worker started in a directory inherits that project's `CLAUDE.md`. Usually useful, occasionally not: point `-C` at the tree you actually want it reading.
+
+## Gemini and Grok from Codex (optional)
+
+This skill ships no Gemini or Grok wrapper of its own. If you also copied the Claude Code half to `~/.claude/skills/cross-model-delegation`, its wrappers run from a Codex shell the same way `claude-run.sh` does, and their last stdout line is also `OUT=<file>`. Unlike `claude-run.sh`, they keep follow-up conversations: `--session` prints `SESSION=<id>` before `OUT=`, and `--resume <id>` continues it. Options go before the class:
+
+```bash
+~/.claude/skills/cross-model-delegation/scripts/agy-run.sh --session review "Critique this plan: ..."
+~/.claude/skills/cross-model-delegation/scripts/grok-run.sh review "Critique this plan: ..."
+```
+
+- **Gemini (`agy-run.sh`):** `review` and `prose` on Gemini 4 Neon, `hardest` on Gemini 4 Carbon, `task` on Orchestrator (Neon), `fast` on Gemini 4 Hydrogen, and `image`. `--escalate` moves one rung up (Carbon for `review` and `image`, Orchestrator (Carbon) for `task`). agy can write inside a `-C` folder, so pass a scratch copy.
+- **Grok (`grok-run.sh`):** `review`, `prose`, `research` (live web and X search), `task` and `fast`. Every run is read-only, so `-C` can point at the real folder.
+
+Setup, models and limits: `references/gemini-agy.md` and `references/grok.md` in that skill.
 
 ## Writing the prompt
 

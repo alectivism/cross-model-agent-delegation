@@ -3,25 +3,33 @@
 # subscription (Google account login, never an API key) and hand the answer back.
 #
 # Usage: agy-run.sh [options] <class> "<full-context prompt>"
-# Classes (model ids from `agy models`, verified 2026-12-06 on agy 1.5.24):
+# Classes (model ids from `agy models`, verified 2026-12-06 on agy 1.5.25):
 #   prose    Gemini 4 Neon (Medium)      drafting, rewriting, voice and tone critique
 #   review   Gemini 4 Neon (High)        second opinion or critique of a draft, plan, argument or code
-#   task     Orchestrator (Neon)         multi-step read-only investigation of a -C folder:
+#   hardest  Gemini 4 Carbon (High)      the hardest reasoning: a consequential review, long
+#                                        multi-constraint analysis, security or science questions
+#   task     Orchestrator (Neon)         multi-step investigation of a -C folder:
 #                                        Neon plans and judges, Gemini 4 Hydrogen does the reading
 #   fast     Gemini 4 Hydrogen (Low)     mechanical work, extraction, big-file reads
-#   image    Gemini 4 Hydrogen (Medium)  image generation via agy's generate_image tool
-# Neon and Hydrogen share agy's "Gemini Models" quota (5h + weekly). Neon replaced
-# Argon as the class model on 2026-11-18; agy 1.5.24 no longer lists Argon or
-# Gemini 3.8 Flash. Orchestrator (Neon) is also agy's interactive default.
+#   image    Gemini 4 Neon (Medium)      images: the model writes the brief and agy's
+#                                        image tool renders it (the renderer is fixed)
+# Neon is the default model for writing, review and planning. Carbon is Google's
+# strongest model and uses more of the shared quota per task, so it runs only on
+# `hardest` or --escalate. Neon, Carbon and Hydrogen share agy's
+# "Gemini Models" quota (5h + weekly). agy 1.5.24 and later list no standalone
+# Argon or Gemini 3.8 Flash.
 # Options:
-#   --model <id>   override the class model (any id from `agy models`)
+#   --escalate     one rung up: prose -> Neon (High), review -> Carbon (High),
+#                  task -> Orchestrator (Carbon), fast -> Hydrogen (Medium),
+#                  image -> Carbon (High); hardest has no higher rung
+#   --model <id>   override the class model (any id from `agy models`); wins over --escalate
 #   --session      print SESSION=<conversation id> for later follow-ups
 #   --resume <id>  send a follow-up in that conversation and print SESSION again
 #   -C <dir>       working directory agy may read (default: a fresh empty temp dir)
 #   -o <file>      output file (default: mktemp)
 #
 # agy sees nothing of the calling conversation and has none of Claude's MCP servers
-# or skills. Headless agy (1.5.12 to 1.5.24) reads and writes freely inside its
+# or skills. Headless agy (1.5.12 to 1.5.25) reads and writes freely inside its
 # working dir and denies writes outside it. In the wrapper's default dir, a fresh
 # mktemp dir under $TMPDIR (/var/folders/... on macOS), every write was denied in
 # about 10 runs, so default runs are read-only in practice. A -C dir is writable:
@@ -34,9 +42,10 @@ set -uo pipefail
 umask 077
 die() { echo "agy-run: $*" >&2; exit 2; }
 
-MODEL="" DIR="" OUT="" SESSION=0 RESUME=""
+MODEL="" DIR="" OUT="" SESSION=0 RESUME="" ESCALATE=0
 while [ $# -gt 2 ]; do
   case "$1" in
+    --escalate) ESCALATE=1; shift ;;
     --model) MODEL="$2"; shift 2 ;;
     --session) SESSION=1; shift ;;
     --resume)
@@ -47,16 +56,27 @@ while [ $# -gt 2 ]; do
     *) die "unknown option $1" ;;
   esac
 done
-[ $# -eq 2 ] || die "usage: agy-run.sh [--session | --resume id] [--model id] [-C dir] [-o file] <prose|review|task|fast|image> \"<prompt>\""
+[ $# -eq 2 ] || die "usage: agy-run.sh [--session | --resume id] [--escalate] [--model id] [-C dir] [-o file] <prose|review|hardest|task|fast|image> \"<prompt>\""
 CLASS="$1" PROMPT="$2"
+# DEF is the class model, ESC the --escalate rung.
 case "$CLASS" in
-  prose)  DEF=gemini-4-neon-medium ;;
-  review) DEF=gemini-4-neon-high ;;
-  task)   DEF=gemini-pro-orchestrator-neon ;;
-  fast)   DEF=gemini-4-hydrogen-low ;;
-  image)  DEF=gemini-4-hydrogen-medium ;;
+  prose)   DEF=gemini-4-neon-medium         ESC=gemini-4-neon-high ;;
+  review)  DEF=gemini-4-neon-high           ESC=gemini-4-carbon-high ;;
+  hardest) DEF=gemini-4-carbon-high         ESC=gemini-4-carbon-high ;;
+  task)    DEF=gemini-pro-orchestrator-neon ESC=gemini-pro-orchestrator ;;
+  fast)    DEF=gemini-4-hydrogen-low        ESC=gemini-4-hydrogen-medium ;;
+  image)   DEF=gemini-4-neon-medium         ESC=gemini-4-carbon-high ;;
   *) die "unknown class $CLASS" ;;
 esac
+if [ "$ESCALATE" = 1 ]; then
+  if [ -n "$MODEL" ]; then
+    echo "agy-run: --model $MODEL wins over --escalate" >&2
+  elif [ "$CLASS" = hardest ]; then
+    echo "agy-run: hardest is already the top rung (Carbon High); --escalate changes nothing" >&2
+  else
+    DEF="$ESC"
+  fi
+fi
 MODEL="${MODEL:-$DEF}"
 command -v agy >/dev/null || die "agy not installed"
 if [ -z "$DIR" ]; then

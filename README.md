@@ -1,12 +1,12 @@
 # Cross-Model Agent Delegation
 
-Delegation between [Claude Code](https://code.claude.com) and the [OpenAI Codex CLI](https://developers.openai.com/codex/cli) in **both directions**, plus Google's Gemini 4 Neon (through the Antigravity CLI) and xAI's Grok (through the Grok Build CLI) from Claude Code, with a script owning every flag so the model classifies but never improvises.
+Delegation between [Claude Code](https://code.claude.com) and the [OpenAI Codex CLI](https://developers.openai.com/codex/cli) in **both directions**, plus Google's Gemini 4 Neon and Carbon (through the Antigravity CLI) and xAI's Grok (through the Grok Build CLI) from Claude Code, with a script owning every flag so the model classifies but never improvises.
 
 This is the setup I run daily as Chief Agent Officer at the Marketing + Media Alliance, extracted and stripped of anything organization-specific. Every claim below was verified against a named CLI version on a stated date, and the failure modes in the "what this cost to get right" sections are ones that actually bit.
 
 - **Claude Code → Codex:** An Opus 5.5 or Fable 5.1 orchestrator keeps planning and synthesis; research, review, retrieval, and bulk edits go to Sonnet 5.5/Haiku 4.5 subagents or to Codex workers on GPT-6.1 Sol (everyday work), GPT-6 Astra (review and the hardest calls), or GPT-6 Luna (mechanical work). Codex models are resolved from the live catalog at call time, not pinned.
 - **Codex → Claude Code:** A Codex session sends the same shapes of work the other way, to Haiku 4.5, Sonnet 5.5, and Opus 5.5 workers.
-- **Claude Code → Gemini:** writing-heavy work (drafts, rewrites, a third-family read on prose), read-only folder investigations and images go to Gemini 4 Neon and Hydrogen through the Antigravity CLI on a Google AI Pro or Ultra subscription. See [Gemini through the Antigravity CLI](#gemini-through-the-antigravity-cli).
+- **Claude Code → Gemini:** writing-heavy work (drafts, rewrites, a third-family read on prose), folder investigations and images go to Gemini 4 Neon and Hydrogen through the Antigravity CLI on a Google AI Pro or Ultra subscription, and the hardest reasoning can go to Gemini 4 Carbon. See [Gemini through the Antigravity CLI](#gemini-through-the-antigravity-cli).
 - **Claude Code → Grok:** a fourth-family opinion or approval vote, and live web and X research, go to Grok through the Grok Build CLI on a SuperGrok subscription. Every run is read-only. See [Grok through the Grok Build CLI](#grok-through-the-grok-build-cli).
 - **Claude Code → your other Claude login:** a second login (say, work and personal) runs side by side with the same configuration. A conversation can move between the two, and a task can run on the other login. See [Two Claude logins](#two-claude-logins-one-configuration).
 
@@ -37,11 +37,12 @@ What each wrapper routed to when the prices were read, with list prices; rows ad
 | OpenAI | GPT-6 Astra (`gpt-6-astra`) | `frontier` tier: `review`, `hardest` | $10 / $50 | 250 / 1,250 | 2026-09-03 |
 | OpenAI | GPT-6.1 Sol (`gpt-6.1-sol`) | `standard` tier: `implement`, `explore`, `ingest`, `prose` | $2 / $10 | 50 / 250 | 2026-09-29 |
 | OpenAI | GPT-6 Luna (`gpt-6-luna`) | `fast` tier: `commit` | $0.10 / $0.50 | 2.5 / 12.5 | 2026-09-22 |
-| Google | Gemini 4 Neon (`gemini-4-neon-medium` / `-high` in agy) | `agy-run.sh` `prose`, `review`; plans for `task` | not verified | n/a (Google AI subscription) | in agy 2026-11-18 |
-| Google | Gemini 4 Hydrogen (`gemini-4-hydrogen-low` / `-medium` in agy) | `agy-run.sh` `fast`, `image`; reads for `task` | not verified | n/a (Google AI subscription) | in agy by 2026-11-18 |
+| Google | Gemini 4 Neon (`gemini-4-neon-medium` / `-high` in agy) | `agy-run.sh` default: `prose`, `review`, `image`; plans for `task` | not verified | n/a (Google AI subscription) | 2026-11-18 |
+| Google | Gemini 4 Carbon (`gemini-4-carbon-high` in agy) | `agy-run.sh` `hardest`, and `--escalate` on `review`, `task` (as planner) and `image` | $4 / $20 (read 2026-12-06) | n/a (Google AI subscription) | 2026-11-10; AI Pro 2026-11-23 |
+| Google | Gemini 4 Hydrogen (`gemini-4-hydrogen-low` / `-medium` in agy) | `agy-run.sh` `fast`; executes for `task` | not verified | n/a (Google AI subscription) | 2026-11-12 |
 | xAI | Grok 4.7 (`grok-4.7`, resolved as the newest plain `grok-X.Y`) | `grok-run.sh` all classes | not verified | n/a (SuperGrok subscription) | in grok 1.0.100 by 2026-12-04 |
 
-Anthropic has said Haiku 5.5 will follow Sonnet 5.5; until it ships, Haiku 4.5 is the cheap Claude tier. GPT-6 Sol (2026-09-22) was still listed on 2026-09-30 but the catalog labeled it "previous generation", and the resolver picked GPT-6.1 Sol. The Gemini rows run on a Google AI Pro or Ultra subscription through the Antigravity CLI, and the Grok row on a SuperGrok subscription through the Grok Build CLI, so this kit never pays their API prices. Neon replaced Gemini 4 Argon on 2026-11-18; agy 1.5.24 (2026-12-06) no longer lists standalone Argon or Gemini 3.8 Flash. The Codex catalog has since added GPT-6.2 Sol and Astra, which the resolver picked up on its own (2026-12-06, codex-cli 0.169.0); the prices above are the 2026-09-30 reading and don't cover them. Sources: Anthropic launch pages for [Opus 5.5](https://www.anthropic.com/claude-opus-5-5) and [Sonnet 5.5](https://www.anthropic.com/claude-sonnet-5-5), Anthropic [release notes](https://support.claude.com/en/articles/12138966-release-notes), the [OpenAI API changelog](https://developers.openai.com/api/docs/changelog), and [Codex pricing](https://learn.chatgpt.com/docs/pricing), all read 2026-09-30.
+Anthropic has said Haiku 5.5 will follow Sonnet 5.5; until it ships, Haiku 4.5 is the cheap Claude tier. GPT-6 Sol (2026-09-22) was still listed on 2026-09-30 but the catalog labeled it "previous generation", and the resolver picked GPT-6.1 Sol. The Gemini rows run on a Google AI Pro or Ultra subscription through the Antigravity CLI, and the Grok row on a SuperGrok subscription through the Grok Build CLI, so this kit never pays their API prices. Neon replaced Gemini 4 Argon on 2026-11-18; agy 1.5.24 (2026-12-06) no longer lists standalone Argon or Gemini 3.8 Flash. Carbon's price is Google's [API price](https://aistudio.google.com/docs/pricing) since 2026-11-30; in agy it draws on the same subscription quota as Neon and Hydrogen, at a higher rate per task. The Codex catalog has since added GPT-6.2 Sol and Astra, which the resolver picked up on its own (2026-12-06, codex-cli 0.169.0); the prices above are the 2026-09-30 reading and don't cover them. Sources: Anthropic launch pages for [Opus 5.5](https://www.anthropic.com/claude-opus-5-5) and [Sonnet 5.5](https://www.anthropic.com/claude-sonnet-5-5), Anthropic [release notes](https://support.claude.com/en/articles/12138966-release-notes), the [OpenAI API changelog](https://developers.openai.com/api/docs/changelog), and [Codex pricing](https://learn.chatgpt.com/docs/pricing), all read 2026-09-30.
 
 ## Cost per task (independent benchmarks)
 
@@ -196,15 +197,16 @@ On the Codex side, models are **resolved, not pinned**. `codex-models.sh` reads 
 
 ### Gemini through the Antigravity CLI
 
-Google retired the consumer Gemini CLI in June 2026; the Antigravity CLI (`agy`) replaced it and runs on a Google AI Pro or Ultra subscription through a Google account login, with no API key. Gemini 4 Neon replaced Argon as the writing and review model on 2026-11-18:
+Google retired the consumer Gemini CLI in June 2026; the Antigravity CLI (`agy`) replaced it and runs on a Google AI Pro or Ultra subscription through a Google account login, with no API key. Neon is the default model. Carbon, Google's strongest and the heaviest on quota, runs only on `hardest` or `--escalate`, following Google's [model guide](https://antigravity.google/docs/models/): Orchestrator for most multi-step work, Neon or Carbon alone when every step needs deep reasoning, Hydrogen for fast, well-defined work.
 
-| Class | Model | For |
-|---|---|---|
-| `prose` | Gemini 4 Neon (Medium) | drafting, rewriting, tone and voice critique |
-| `review` | Gemini 4 Neon (High) | third-family second opinion on a draft, plan, argument or code |
-| `task` | Orchestrator (Neon): Neon plans, Gemini 4 Hydrogen reads | multi-step investigation of a `-C` folder (agy can write there: pass a copy) |
-| `fast` | Gemini 4 Hydrogen (Low) | extraction, mechanical edits, large-file reads |
-| `image` | Gemini 4 Hydrogen (Medium) | images through agy's built-in `generate_image` tool |
+| Class | Model | `--escalate` | For |
+|---|---|---|---|
+| `prose` | Gemini 4 Neon (Medium) | Neon (High) | drafting, rewriting, tone and voice critique |
+| `review` | Gemini 4 Neon (High) | Carbon (High) | third-family second opinion on a draft, plan, argument or code |
+| `hardest` | Gemini 4 Carbon (High) | (top rung) | a consequential verdict, long multi-constraint analysis, security or science |
+| `task` | Orchestrator (Neon): Neon plans, Gemini 4 Hydrogen executes | Orchestrator (Carbon) | multi-step investigation of a `-C` folder (agy can write there: pass a copy) |
+| `fast` | Gemini 4 Hydrogen (Low) | Hydrogen (Medium) | extraction, mechanical edits, large-file reads |
+| `image` | Gemini 4 Neon (Medium) | Carbon (High) | images: agy's image tool renders with a fixed model (Nano Banana 2 per Google's docs), and the class model writes the brief |
 
 `agy-run.sh` starts agy in an empty temp dir (headless agy can write inside its working folder, so pass `-C` only for a folder it may change, or a copy), unsets every `*_KEY` and `*_TOKEN` variable so the call bills the subscription, passes the prompt as `--print="..."` (agy's `-p` otherwise swallows the next flag as the prompt), and writes the answer to the `OUT=` file. `--session` and `--resume <id>` continue a conversation. `agy -p /usage --output-format json` prints the 5-hour and weekly quota with no model call. agy also serves Claude Opus/Sonnet 5.5 from a separate, small Claude/GPT pool on the same subscription: a fallback for self-contained prompts when your Claude quota is tight. Details: [`references/gemini-agy.md`](for-claude-code/skills/cross-model-delegation/references/gemini-agy.md).
 
@@ -299,7 +301,7 @@ docs/org-instructions-cowork.md  org instruction for Teams/Enterprise admins
 docs/claude-md-snippet.md        routing rules for your CLAUDE.md (always-in-context layer)
 ```
 
-The folder says which host. In Claude Code you install `cross-model-delegation`, which reaches three other families (Codex, Gemini and Grok); in Codex you install `delegate-to-claude`, which reaches one.
+The folder says which host. In Claude Code you install `cross-model-delegation`, which reaches three other families (Codex, Gemini and Grok); in Codex you install `delegate-to-claude`, which reaches Claude, and also Gemini and Grok when the Claude Code half is installed beside it (its wrappers run from Codex too).
 
 ## Layered enforcement model
 

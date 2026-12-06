@@ -142,13 +142,23 @@ if [ -n "$EFFORT_OVERRIDE" ]; then
     *) die "invalid --effort: $EFFORT_OVERRIDE" ;;
   esac
 fi
-# Validate effort against the catalog (e.g. luna has no `ultra`); fall back one
-# rung rather than letting the API reject the call.
-SUPPORTED="$("$MODELS" efforts "$MODEL" | tr '\n' ' ')"
-if ! printf '%s' "$SUPPORTED" | grep -qw "$EFFORT"; then
-  LAST="$(printf '%s' "$SUPPORTED" | awk '{print $NF}')"
-  echo "codex-run: effort '$EFFORT' unsupported on $MODEL (supports: $SUPPORTED); using $LAST" >&2
-  EFFORT="$LAST"
+# Validate effort against the catalog (e.g. luna has no `ultra`). An unsupported
+# effort steps down to the nearest supported level below it, or up to the lowest
+# supported one, rather than letting the API reject the call.
+SUPPORTED=" $("$MODELS" efforts "$MODEL" | tr '\n' ' ')"
+if [ -n "${SUPPORTED// /}" ] && [[ "$SUPPORTED" != *" $EFFORT "* ]]; then
+  WANT="$EFFORT" EFFORT="" BELOW=0
+  for e in ultra max xhigh high medium low; do
+    if [ "$e" = "$WANT" ]; then BELOW=1; continue; fi
+    if [ "$BELOW" = 1 ] && [[ "$SUPPORTED" = *" $e "* ]]; then EFFORT="$e"; break; fi
+  done
+  if [ -z "$EFFORT" ]; then
+    for e in low medium high xhigh max ultra; do
+      if [[ "$SUPPORTED" = *" $e "* ]]; then EFFORT="$e"; break; fi
+    done
+  fi
+  [ -n "$EFFORT" ] || EFFORT="$WANT"   # the catalog lists only levels this wrapper doesn't know
+  echo "codex-run: effort '$WANT' unsupported on $MODEL (supports:$SUPPORTED); using $EFFORT" >&2
 fi
 
 [ "$WRITE" = 1 ] && SANDBOX="workspace-write"
@@ -234,7 +244,7 @@ trap finish EXIT
 # reads its own login from CODEX_HOME, so it needs none of them.
 run_codex() {
   ( for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
-    exec codex "${ARGS[@]}" "$PROMPT" ) </dev/null
+    exec codex "${ARGS[@]}" -- "$PROMPT" ) </dev/null
 }
 STATUS=0
 if [ "$SESSION" = 1 ]; then

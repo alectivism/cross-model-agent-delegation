@@ -38,8 +38,9 @@ never pipe codex stdout through head/tail.
 
 For writing work (drafts, rewrites, a third-family read on prose), use
 `~/.claude/skills/cross-model-delegation/scripts/agy-run.sh <class> "<prompt>"`
-(classes: prose, review, task, fast, image). It runs Gemini 4 Neon and
-Hydrogen on your Google AI subscription, never an API key. Codex `review`
+(classes: prose, review, hardest, task, fast, image). It runs Gemini 4 Neon
+by default, Hydrogen for mechanical work, and Gemini 4 Carbon for `hardest` or
+`--escalate`, on your Google AI subscription, never an API key. Codex `review`
 stays the code reviewer. It sees only the prompt, the folder you give it with
 `-C` (where it can write) and its own earlier turns on `--resume`.
 

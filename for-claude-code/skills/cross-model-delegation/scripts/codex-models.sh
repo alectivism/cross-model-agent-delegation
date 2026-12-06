@@ -46,7 +46,9 @@ FALLBACK_FAST="gpt-6-luna"
 STALE_DAYS=7
 
 die() { echo "codex-models: $*" >&2; exit 2; }
-have_cache() { [ -r "$CACHE" ] && jq -e '.models | length > 0' "$CACHE" >/dev/null 2>&1; }
+# A catalog that lists no models counts as missing, so each tier gets its own
+# fallback constant instead of every tier collapsing onto one hidden model.
+have_cache() { [ -r "$CACHE" ] && jq -e 'any(.models[]?; .visibility == "list")' "$CACHE" >/dev/null 2>&1; }
 
 cache_age_days() {
   local fetched epoch now
@@ -90,14 +92,19 @@ resolve() {
   fi
   if ! have_cache; then
     case "$tier" in frontier) slug="$FALLBACK_FRONTIER" ;; standard) slug="$FALLBACK_STANDARD" ;; fast) slug="$FALLBACK_FAST" ;; *) die "unknown tier: $tier" ;; esac
-    echo "codex-models: $tier -> $slug (source=FALLBACK; catalog missing at $CACHE)" >&2
+    echo "codex-models: $tier -> $slug (source=FALLBACK; no catalog with listed models at $CACHE)" >&2
     echo "$slug"; return
   fi
   case "$tier" in
     frontier) slug="$(newest_in_family "$FRONTIER_FAMILY")"
               if [ -z "$slug" ]; then
-                slug="$(jq -r '[.models[] | select(.visibility=="list")] | sort_by(.priority) | .[0].slug' "$CACHE")"
-                echo "codex-models: WARNING no listed '$FRONTIER_FAMILY' model; frontier falls back to top-priority $slug" >&2
+                slug="$(jq -r '[.models[] | select(.visibility=="list")] | sort_by(.priority) | .[0].slug // empty' "$CACHE")"
+                if [ -n "$slug" ]; then
+                  echo "codex-models: WARNING no listed '$FRONTIER_FAMILY' model; frontier falls back to top-priority $slug" >&2
+                else
+                  slug="$FALLBACK_FRONTIER"
+                  echo "codex-models: WARNING catalog lists no models; frontier falls back to $slug (source=FALLBACK)" >&2
+                fi
               fi ;;
     standard) slug="$(newest_in_family "$STANDARD_FAMILY")"
               if [ -z "$slug" ]; then
@@ -121,7 +128,7 @@ resolve() {
 efforts() {
   local slug="$1"
   if have_cache && jq -e --arg s "$slug" '.models[] | select(.slug==$s)' "$CACHE" >/dev/null; then
-    jq -r --arg s "$slug" '.models[] | select(.slug==$s) | .supported_reasoning_levels[].effort' "$CACHE"
+    jq -r --arg s "$slug" '.models[] | select(.slug==$s) | .supported_reasoning_levels[]?.effort // empty' "$CACHE"
   else
     printf '%s\n' low medium high xhigh max   # unknown model: permissive default
   fi
@@ -161,7 +168,7 @@ check() {
 }
 
 sync_agents() {
-  local f fr fa
+  local f fr st fa
   fr="$(resolve frontier 2>/dev/null)"; st="$(resolve standard 2>/dev/null)"; fa="$(resolve fast 2>/dev/null)"
   for f in "$AGENTS_DIR"/*.toml; do
     [ -f "$f" ] || continue
@@ -169,8 +176,18 @@ sync_agents() {
     t="$(agent_tier "$f")"
     case "$t" in frontier) want="$fr" ;; standard) want="$st" ;; fast) want="$fa" ;; *) continue ;; esac
     if [ "$(agent_model "$f")" != "$want" ]; then
-      sed -i '' -E "s/^(model[[:space:]]*=[[:space:]]*)\"[^\"]*\"/\1\"$want\"/" "$f"
-      echo "updated $(basename "$f") -> $want"
+      # Portable (BSD and GNU sed disagree on -i) and atomic: render beside the file
+      # with its mode (cp -p), then rename over it. A failed render changes nothing.
+      local tmp esc
+      esc="$(printf '%s' "$want" | sed 's/[|&\\]/\\&/g')"
+      tmp="$(mktemp "$f.XXXXXX")" || die "cannot create temp file beside $f"
+      if cp -p "$f" "$tmp" \
+         && sed -E "s|^(model[[:space:]]*=[[:space:]]*)\"[^\"]*\"|\1\"$esc\"|" "$f" > "$tmp" \
+         && mv -f "$tmp" "$f"; then
+        echo "updated $(basename "$f") -> $want"
+      else
+        rm -f "$tmp"; die "could not update $f"
+      fi
     fi
   done
 }

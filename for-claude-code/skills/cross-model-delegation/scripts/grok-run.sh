@@ -153,6 +153,7 @@ done
 MODEL="${MODEL:-grok-4.7}"
 
 RULES="Headless delegated run. You have read-only tools and cannot edit files, run shell commands or start subagents. Put your complete answer in your final message."
+# shellcheck disable=SC2054  # the commas are inside tool lists, not separators
 ARGS=(--prompt-file "$OUT.prompt" --output-format json --model "$MODEL" --effort "$EFFORT"
       --tools "$TOOLS" --disallowed-tools search_tool,use_tool --deny 'MCPTool(*)'
       --sandbox read-only --no-memory --no-auto-update --max-turns "$MAX_TURNS" --rules "$RULES")

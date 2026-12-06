@@ -1,6 +1,6 @@
 ---
 name: cross-model-delegation
-description: Use when delegating any task to another model family. Codex CLI (codex exec, GPT-6, "ask Codex", offload to GPT) for code, review and reasoning; Gemini 4 Neon and Hydrogen through the Antigravity CLI (agy, "ask Gemini") for writing, a third opinion and images; Grok through the Grok Build CLI (grok, "ask Grok") for a fourth opinion and live web and X research. Covers cross-model review, second opinions, approval votes from several families, follow-up conversations, choosing a Codex model/effort tier, and Codex-side multi-agent orchestration.
+description: Use when delegating any task to another model family. Codex CLI (codex exec, GPT-6, "ask Codex", offload to GPT) for code, review and reasoning; Gemini 4 Neon, Carbon and Hydrogen through the Antigravity CLI (agy, "ask Gemini") for writing, a third opinion, the hardest reasoning and images; Grok through the Grok Build CLI (grok, "ask Grok") for a fourth opinion and live web and X research. Covers cross-model review, second opinions, approval votes from several families, follow-up conversations, choosing a Codex model/effort tier, and Codex-side multi-agent orchestration.
 ---
 
 # Cross-Model Delegation (Codex, Gemini, Grok)
@@ -10,7 +10,7 @@ Three wrappers with one contract: classify the task, run the script, read the fi
 | Work | Route |
 |---|---|
 | Code, review, reasoning | Codex: `codex-run.sh <class>` |
-| Third opinion on prose or a plan, alternative drafts, images | Gemini: `agy-run.sh <class>` |
+| Third opinion on prose or a plan, alternative drafts, images; Gemini 4 Carbon for the hardest reasoning | Gemini: `agy-run.sh <class>` |
 | Fourth opinion or approval vote; live web and X research | Grok: `grok-run.sh <class>` |
 
 Consequential checks run your own Claude subagent and one Codex run in parallel on the same brief, plus agy for writing; disagreement is the finding. Add a Grok `review` as a fourth vote when the stakes are high or another family's quota is near its limit.
@@ -19,7 +19,7 @@ Consequential checks run your own Claude subagent and one Codex run in parallel 
 
 - **Full brief:** The child sees none of this conversation, no MCP servers and no skills. Give it the goal, the files, what is ruled out, and the output you want.
 - **Output goes to a file:** The last stdout line is `OUT=<file>`; read that file and check the exit status (non-zero means the run failed). agy and grok put the reason in OUT; Codex prints its error on stderr and leaves a one-line pointer in OUT. `-o <file>` picks the path.
-- **Follow-ups use an explicit session ID:** Start with `--session`, capture the `SESSION=<id>` line printed just before `OUT=`, and pass `--resume <id>` with only the follow-up prompt. Keep the class and `-C` of the first call, and send turns on one session one at a time. For `agy-run.sh` and `grok-run.sh`, options go before the class.
+- **Follow-ups use an explicit session ID:** Start with `--session`, capture the `SESSION=<id>` line printed just before `OUT=`, and pass `--resume <id>` with only the follow-up prompt. Keep the class, any `--escalate` or `--model`, and `-C` of the first call, and send turns on one session one at a time. For `agy-run.sh` and `grok-run.sh`, options go before the class.
 - **Long runs go in the background** with a tool that reports when they finish; a high-effort Grok or Codex review with a folder to read can take 10 to 20 minutes.
 - **Output is a claim, not evidence** (see Handoffs below).
 
@@ -62,7 +62,7 @@ Astra, the frontier tier, costs 5x Sol's usage per token (Codex credits per 1M t
 | `hardest` | frontier / high | after another class failed, or genuinely hardest |
 | `prose` | standard / medium | readability and copy editing of reader-facing prose; plain-language review by a second model |
 
-Options: `--escalate` (one rung up: commit→medium, implement/explore/ingest/prose→frontier medium, review→high, hardest→xhigh; never ultra), `--effort low|medium|high|xhigh|max|ultra` (effort only; validated against the model's supported list and stepped down if unsupported), `--model <slug>`, `--priority`, `--verbosity low|medium|high`, `--ctx-mgmt`, `--write`, `--web`, `-C <dir>`, `-o <file>`, `--schema <file>`, `--img <file>`, `--session`, `--resume <id>` (needs `jq`).
+Options: `--escalate` (one rung up: `commit` to medium effort; `implement`, `explore`, `ingest` and `prose` to the frontier tier at medium; `review` to high; `hardest` to xhigh; never ultra), `--effort low|medium|high|xhigh|max|ultra` (effort only; validated against the model's supported list and stepped down if unsupported), `--model <slug>`, `--priority`, `--verbosity low|medium|high`, `--ctx-mgmt`, `--write`, `--web`, `-C <dir>`, `-o <file>`, `--schema <file>`, `--img <file>`, `--session`, `--resume <id>` (needs `jq`).
 
 | Option | Maps to | Notes |
 |---|---|---|
@@ -90,7 +90,7 @@ State which of these you did. "Codex reported X; I re-ran `pytest` and observed 
 
 - Catalog (`~/.codex/models_cache.json`) fields that matter: `priority` (1 = top), `visibility` (`list`/`hide`), `upgrade` (server-set successor pointer, null today), `supported_reasoning_levels`, `multi_agent_version`, `default_service_tier`.
 - Listed 2026-09-30 (codex-cli 0.159.2), by priority: gpt-6.1-sol (0, "latest workhorse"), gpt-6-astra (2, "frontier intelligence"), gpt-6-sol (3, "previous generation"), gpt-6-luna (4), gpt-5.6-sol (5), gpt-5.6-terra (6), gpt-5.6-luna (7), gpt-5.5 (8, retires 2026-10-14). Hidden: gpt-reserve, codex-auto-review. All GPT-6 models: 272k context, medium default effort, v2 multi-agent; Astra and Sol list `ultra`, Luna stops at `max`.
-- The config.toml default model is never load-bearing: the Codex desktop app rewrites it when the user changes the picker. The wrapper always pins `-m` from the resolved tier.
+- The wrapper never relies on the config.toml default model: the Codex desktop app rewrites it when the user changes the picker. The wrapper always pins `-m` from the resolved tier.
 - GPT-5.6 Luna (observed): fine on small bounded tasks, recall degrades over long contexts; GPT-6 Luna not yet characterized. It is the `fast` tier only; nothing routes ingestion or multi-file sweeps to it.
 - MCP suppression is `--ignore-user-config` (drops all MCP servers AND plugins; auth survives via CODEX_HOME). `-c 'mcp_servers={}'` is a NO-OP: TOML table overrides merge. To keep some servers, use `-c 'mcp_servers.<name>.enabled=false'` per server.
 - Prompt must be self-contained: with MCP off Codex can't look anything up (`--web` re-adds built-in search only).
@@ -145,19 +145,20 @@ Codex quota is invisible headless; treat the "workspace is out of credits" error
 | Raw `codex exec` in a background task hangs | codex waits on piped stdin; the wrapper redirects `</dev/null` |
 | Agent TOML pins drift after a release | `codex-models.sh check`, then `sync-agents` |
 
-## Gemini via agy (third family): Neon, Orchestrator, Hydrogen
+## Gemini via agy (third family): Neon, Carbon, Orchestrator, Hydrogen
 
-`scripts/agy-run.sh [--session | --resume id] [--model id] [-C dir] [-o file] <prose|review|task|fast|image> "<full-context prompt>"` runs the Antigravity CLI (`agy`) on a Google AI Pro or Ultra subscription (Google account login, never an API key). Gemini 4 Neon replaced Argon as the default on 2026-11-18.
+`scripts/agy-run.sh [--session | --resume id] [--escalate] [--model id] [-C dir] [-o file] <prose|review|hardest|task|fast|image> "<full-context prompt>"` runs the Antigravity CLI (`agy`) on a Google AI Pro or Ultra subscription (Google account login, never an API key). Neon is the default model; Carbon, Google's strongest and most quota-hungry, runs only on `hardest` or `--escalate`.
 
-| Use case | Class | Model |
-|---|---|---|
-| Third-family read on a draft, plan or argument; extra opinion on code beside Codex `review` | `review` | Neon (High) |
-| Alternative draft or tone critique (reference only; your main model writes the final text) | `prose` | Neon (Medium) |
-| Multi-step investigation of a folder (agy can write there: pass a copy) | `task` with `-C <dir>` | Orchestrator (Neon): Neon plans, Hydrogen reads |
-| Extraction, mechanical edits, big-file reads | `fast` | Hydrogen (Low) |
-| Images | `image` | Hydrogen (Medium), through agy's `generate_image` tool |
+| Use case | Class | Model | `--escalate` |
+|---|---|---|---|
+| Third-family read on a draft, plan or argument; extra opinion on code beside Codex `review` | `review` | Neon (High) | Carbon (High) |
+| The hardest reasoning: a consequential verdict, long multi-constraint analysis, security or science | `hardest` | Carbon (High) | (top rung) |
+| Alternative draft or tone critique (reference only; your main model writes the final text) | `prose` | Neon (Medium) | Neon (High) |
+| Multi-step investigation of a folder (agy can write there: pass a copy) | `task` with `-C <dir>` | Orchestrator (Neon): Neon plans, Hydrogen executes | Orchestrator (Carbon) |
+| Extraction, mechanical edits, big-file reads | `fast` | Hydrogen (Low) | Hydrogen (Medium) |
+| Images (the renderer is fixed; the model writes the brief) | `image` | Neon (Medium) | Carbon (High) |
 
-Codex `review` stays the primary cross-family code reviewer. Headless agy can write inside its working folder: the default is an empty temp folder, so pass `-C` only for a folder it may change, or a copy. Setup, permissions, the built-in `/usage` quota report, the separate Claude pool inside agy, and gotchas: [references/gemini-agy.md](references/gemini-agy.md).
+This follows Google's model guide: Orchestrator for most multi-step work, Neon or Carbon alone when every step needs deep reasoning, Hydrogen for fast, well-defined work. Use `hardest` or `--escalate` when a wrong answer would be costly, and check `agy -p /usage --output-format json` before a batch of Carbon calls. Codex `review` stays the primary cross-family code reviewer. Headless agy can write inside its working folder: the default is an empty temp folder, so pass `-C` only for a folder it may change, or a copy. Which model when (with sources), the Orchestrator's planner and executor, images, setup, permissions, quota, the separate Claude pool inside agy, and gotchas: [references/gemini-agy.md](references/gemini-agy.md).
 
 ## Grok via grok (fourth family)
 
