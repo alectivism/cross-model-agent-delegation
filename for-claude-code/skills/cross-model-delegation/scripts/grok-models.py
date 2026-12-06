@@ -34,8 +34,11 @@ PLAIN = re.compile(r"^grok-(\d+)(?:\.(\d+))?$")
 
 
 def grok_path():
+    override = os.environ.get("GROK_PATH")
+    if override:
+        return os.path.abspath(override)
     p = os.path.expanduser("~/.grok/bin/grok")
-    return os.environ.get("GROK_PATH") or (p if os.access(p, os.X_OK) else shutil.which("grok"))
+    return p if os.access(p, os.X_OK) else shutil.which("grok")
 
 
 def list_models():
@@ -55,7 +58,7 @@ def list_models():
         env.update(GROK_DISABLE_AUTOUPDATER="1", BROWSER=os.path.join(bindir, "open"),
                    PATH=bindir + os.pathsep + env.get("PATH", ""))
         r = subprocess.run([exe, "models"], cwd=tmp, env=env, stdin=subprocess.DEVNULL,
-                           capture_output=True, text=True, timeout=45)
+                           capture_output=True, text=True, timeout=45, check=True)
     slugs, default, in_list = [], None, False
     for line in r.stdout.splitlines():
         if line.strip().lower().startswith("available models"):
@@ -82,20 +85,35 @@ def refresh():
     slugs, default = list_models()
     doc = {"models": slugs, "grok_default": default, "chosen": pick(slugs),
            "observed_at": int(time.time())}
-    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    tmp = CACHE + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(doc, f, indent=1)
-    os.replace(tmp, CACHE)
+    cache_dir = os.path.dirname(CACHE)
+    os.makedirs(cache_dir, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=cache_dir, prefix=".grok-models-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(doc, f, indent=1)
+        os.replace(tmp, CACHE)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
     return doc
 
 
 def load():
     try:
         with open(CACHE) as f:
-            return json.load(f)
+            doc = json.load(f)
     except Exception:
         return None
+    if not isinstance(doc, dict):
+        return None
+    chosen = doc.get("chosen")
+    observed_at = doc.get("observed_at")
+    if not isinstance(chosen, str) or not chosen or type(observed_at) not in (int, float):
+        return None
+    return doc
 
 
 def main():

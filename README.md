@@ -12,7 +12,7 @@ This is the setup I run daily as Chief Agent Officer at the Marketing + Media Al
 
 Two reasons to run it either way:
 
-1. **It cuts expensive-model token burn.** Ad-hoc subagents inherit the session model, so an Opus session burns Opus on grep work unless something pins it. Both wrappers pin it.
+1. **It cuts expensive-model token burn.** Ad-hoc subagents inherit the session model, so an Opus session burns Opus on grep work unless something pins it. The Codex and Claude wrappers pin it per class.
 2. **It spreads load across subscriptions.** Claude, ChatGPT, Google AI and SuperGrok quota are separate pools, so leaf work crossing the boundary makes each last longer. You also get the cross-family bonus: a GPT, Gemini or Grok model reviewing Claude's work, or a Claude model reviewing GPT's, catches errors two same-family models agree on.
 
 You don't invoke any of this by hand. You talk to whichever CLI you're in; the skill and rules make it classify and route on its own:
@@ -24,9 +24,9 @@ You don't invoke any of this by hand. You talk to whichever CLI you're in; the s
 
 ![One orchestrator, two pools of cheaper workers](assets/architecture.svg)
 
-## Current models (2026-09-30)
+## Models and list prices (prices read 2026-09-30)
 
-What each wrapper routes to today, with list prices. API prices are USD per million uncached input / output tokens at standard processing and standard context length (Astra bills more above 272K input). Codex credits are the Standard-speed rate a ChatGPT-plan Codex call burns per million uncached input / output tokens.
+What each wrapper routed to when the prices were read, with list prices; rows added later carry their own dates. API prices are USD per million uncached input / output tokens at standard processing and standard context length (Astra bills more above 272K input). Codex credits are the Standard-speed rate a ChatGPT-plan Codex call burns per million uncached input / output tokens.
 
 | Provider | Model | Role in this kit | API $/M in / out | Codex credits/M in / out | Released |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@ What each wrapper routes to today, with list prices. API prices are USD per mill
 | Google | Gemini 4 Hydrogen (`gemini-4-hydrogen-low` / `-medium` in agy) | `agy-run.sh` `fast`, `image`; reads for `task` | not verified | n/a (Google AI subscription) | in agy by 2026-11-18 |
 | xAI | Grok 4.7 (`grok-4.7`, resolved as the newest plain `grok-X.Y`) | `grok-run.sh` all classes | not verified | n/a (SuperGrok subscription) | in grok 1.0.100 by 2026-12-04 |
 
-Anthropic has said Haiku 5.5 will follow Sonnet 5.5; until it ships, Haiku 4.5 is the cheap Claude tier. GPT-6 Sol (2026-09-22) was still listed on 2026-09-30 but the catalog labeled it "previous generation", and the resolver picked GPT-6.1 Sol. The Gemini rows run on a Google AI Pro or Ultra subscription through the Antigravity CLI, and the Grok row on a SuperGrok subscription through the Grok Build CLI, so this kit never pays their API prices. Neon replaced Gemini 4 Argon on 2026-11-18; agy 1.5.24 (2026-12-06) no longer lists Argon or Gemini 3.8 Flash. The Codex catalog has since added GPT-6.2 Sol and Astra, which the resolver picked up on its own (2026-12-06, codex-cli 0.169.0); the prices above are the 2026-09-30 reading and don't cover them. Sources: Anthropic launch pages for [Opus 5.5](https://www.anthropic.com/claude-opus-5-5) and [Sonnet 5.5](https://www.anthropic.com/claude-sonnet-5-5), Anthropic [release notes](https://support.claude.com/en/articles/12138966-release-notes), the [OpenAI API changelog](https://developers.openai.com/api/docs/changelog), and [Codex pricing](https://learn.chatgpt.com/docs/pricing), all read 2026-09-30.
+Anthropic has said Haiku 5.5 will follow Sonnet 5.5; until it ships, Haiku 4.5 is the cheap Claude tier. GPT-6 Sol (2026-09-22) was still listed on 2026-09-30 but the catalog labeled it "previous generation", and the resolver picked GPT-6.1 Sol. The Gemini rows run on a Google AI Pro or Ultra subscription through the Antigravity CLI, and the Grok row on a SuperGrok subscription through the Grok Build CLI, so this kit never pays their API prices. Neon replaced Gemini 4 Argon on 2026-11-18; agy 1.5.24 (2026-12-06) no longer lists standalone Argon or Gemini 3.8 Flash. The Codex catalog has since added GPT-6.2 Sol and Astra, which the resolver picked up on its own (2026-12-06, codex-cli 0.169.0); the prices above are the 2026-09-30 reading and don't cover them. Sources: Anthropic launch pages for [Opus 5.5](https://www.anthropic.com/claude-opus-5-5) and [Sonnet 5.5](https://www.anthropic.com/claude-sonnet-5-5), Anthropic [release notes](https://support.claude.com/en/articles/12138966-release-notes), the [OpenAI API changelog](https://developers.openai.com/api/docs/changelog), and [Codex pricing](https://learn.chatgpt.com/docs/pricing), all read 2026-09-30.
 
 ## Cost per task (independent benchmarks)
 
@@ -125,7 +125,7 @@ mkdir -p ~/.codex/agents && cp for-codex/agents/*.toml ~/.codex/agents/         
 codex plugin marketplace add alectivism/cross-model-agent-delegation
 ```
 
-Requires: both CLIs installed and logged in (`codex login`, `claude auth`), plus `jq` for the guard hooks. The Gemini wrapper also needs the Antigravity CLI (`agy`) signed in to a Google account with an AI Pro or Ultra plan, and the Grok wrapper needs the Grok Build CLI (`grok`) signed in to a SuperGrok plan. Also add the routing rules from [`docs/claude-md-snippet.md`](docs/claude-md-snippet.md) to your `CLAUDE.md`. That's the always-in-context layer that makes delegation happen by default instead of on request.
+Requires: both CLIs installed and logged in (`codex login`, `claude auth`), plus `jq` for the guard hooks, Codex tier resolution and follow-up sessions, and `python3`. The Gemini wrapper also needs the Antigravity CLI (`agy`) signed in to a Google account with an AI Pro or Ultra plan, and the Grok wrapper needs the Grok Build CLI (`grok`) signed in to a SuperGrok plan. Also add the routing rules from [`docs/claude-md-snippet.md`](docs/claude-md-snippet.md) to your `CLAUDE.md`. That's the always-in-context layer that makes delegation happen by default instead of on request.
 
 Each skill loads automatically when a task smells like cross-model delegation ("ask GPT", "get Claude's read", "second opinion", "offload this review"), or when the orchestrator decides on its own that a subtask is worker work. It classifies into one of seven classes (`commit`, `implement`, `explore`, `ingest`, `review`, `hardest`, `prose`) and runs the wrapper, which owns every flag. You never type the invocation yourself, though you can:
 
@@ -190,7 +190,7 @@ On the Codex side, models are **resolved, not pinned**. `codex-models.sh` reads 
 
 `--escalate` moves one rung up on either side (allowed after a failure, or upfront when a wrong verdict triggers something irreversible). `--effort <level>` tunes effort within a class on either side (`low`..`max`; `codex-run.sh` also accepts `ultra` on models that support it) while the model stays class-assigned. The rest are `codex-run.sh` only: `--model <slug>` pins a slug for one call when you need an A/B, and `--priority` (formerly `--fast-tier`) opts into Codex's Fast service tier, which bills 2.5x included subscription usage (2x on purchased credits); OpenAI documents a 1.5x speedup for GPT-5.5/5.6 and publishes no per-model figure for GPT-6 ([Codex speed](https://learn.chatgpt.com/docs/agent-configuration/speed)); the wrapper pins `service_tier="default"` otherwise, because the catalog's per-model default is Fast and `--ignore-user-config` would let it through. The design principle: **the LLM only classifies; code owns the flags.** Determinism comes from shrinking the judgment surface to one enum, not from asking the model to remember rules.
 
-`codex-run.sh` also bakes in `--ignore-user-config` (drops ~20 MCP servers and ~50 plugins that otherwise cold-start for minutes), an explicit sandbox, unsetting every exported `*_KEY` and `*_TOKEN` variable (forces subscription auth), output to a file instead of stdout, `</dev/null` (background hang fix), and the [#31814](https://github.com/openai/codex/issues/31814) feature flags so a v2-parent orchestrator can actually route cheaper leaves.
+`codex-run.sh` also bakes in `--ignore-user-config` (drops ~20 MCP servers and ~50 plugins that otherwise cold-start for minutes), an explicit sandbox, unsetting every exported `*_KEY` and `*_TOKEN` variable (so a key in your shell can't override your ChatGPT login; a Codex login made with `codex login --with-api-key` still bills that key), output to a file instead of stdout, `</dev/null` (background hang fix), and the [#31814](https://github.com/openai/codex/issues/31814) feature flags so a v2-parent orchestrator can actually route cheaper leaves.
 
 `claude-run.sh` bakes in `--strict-mcp-config` and `--disable-slash-commands`, full model IDs rather than aliases, a read-only tool allowlist with no shell, the prompt on stdin, `env -u ANTHROPIC_API_KEY`, and a worker-framing system prompt so the reply comes back as an answer rather than an offer of next steps.
 
@@ -202,7 +202,7 @@ Google retired the consumer Gemini CLI in June 2026; the Antigravity CLI (`agy`)
 |---|---|---|
 | `prose` | Gemini 4 Neon (Medium) | drafting, rewriting, tone and voice critique |
 | `review` | Gemini 4 Neon (High) | third-family second opinion on a draft, plan, argument or code |
-| `task` | Orchestrator (Neon): Neon plans, Gemini 4 Hydrogen reads | multi-step read-only investigation of a `-C` folder |
+| `task` | Orchestrator (Neon): Neon plans, Gemini 4 Hydrogen reads | multi-step investigation of a `-C` folder (agy can write there: pass a copy) |
 | `fast` | Gemini 4 Hydrogen (Low) | extraction, mechanical edits, large-file reads |
 | `image` | Gemini 4 Hydrogen (Medium) | images through agy's built-in `generate_image` tool |
 
@@ -220,7 +220,7 @@ xAI's Grok Build CLI (`grok`) runs on a SuperGrok subscription through a grok.co
 | `task` | medium | read-only investigation of a `-C` folder |
 | `fast` | low | extraction, classification |
 
-Every run is read-only by construction: built-in tools cut to `read_file`, `grep` and `list_dir`, MCP meta-tools removed, `--sandbox read-only`, and an untrusted temp working folder with grok's Claude Code and Cursor imports turned off, so `-C` can point at the real folder. Key variables are unset so a lapsed login fails instead of billing `XAI_API_KEY`. A high-effort review of a folder took 16 minutes and about 1% of the weekly allowance on 2026-12-04, so `review` defaults to medium. Details: [`references/grok.md`](for-claude-code/skills/cross-model-delegation/references/grok.md).
+Every run is read-only by construction: built-in tools cut to `read_file`, `grep` and `list_dir` (plus `web_fetch` in `research`), MCP meta-tools removed, `--sandbox read-only`, and an untrusted temp working folder with grok's Claude Code and Cursor imports turned off, so `-C` can point at the real folder. Read-only limits writes, not reads: grok can read any file your account can, and `-C` only tells it where to look. Key variables are unset so a lapsed login fails instead of billing `XAI_API_KEY`. A high-effort review of a folder took 16 minutes and about 1% of the weekly allowance on 2026-12-04, so `review` defaults to medium. Details: [`references/grok.md`](for-claude-code/skills/cross-model-delegation/references/grok.md).
 
 ### What the Claude side cost to get right (verified 2026-07-27, Claude Code 2.1.220)
 

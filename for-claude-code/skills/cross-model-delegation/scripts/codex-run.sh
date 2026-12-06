@@ -56,8 +56,8 @@
 #
 # Prints the output file path on the last line as OUT=<path> (after SESSION=<id>
 # when asked). Read that file; NEVER pipe codex stdout through head/tail (silent
-# truncation, 2026-07-14). Exits with codex's own status: non-zero means the run
-# failed, whatever OUT holds.
+# truncation, 2026-07-14). Exits 0 on success, 1 on run failure, or 2 on usage
+# or setup failure.
 
 set -euo pipefail
 
@@ -101,6 +101,9 @@ while [ $# -gt 1 ]; do
 done
 PROMPT="$1"
 [ -n "$PROMPT" ] || die "empty prompt"
+if [ "$SESSION" = 1 ]; then
+  command -v jq >/dev/null || die "jq is required for --session and --resume"
+fi
 
 SANDBOX="read-only"
 case "$CLASS" in
@@ -149,7 +152,9 @@ if ! printf '%s' "$SUPPORTED" | grep -qw "$EFFORT"; then
 fi
 
 [ "$WRITE" = 1 ] && SANDBOX="workspace-write"
-[ -n "$OUT" ] || OUT="$(mktemp "${TMPDIR:-/tmp}/codex-run.XXXXXX")"  # BSD mktemp: Xs must be trailing
+if [ -z "$OUT" ]; then
+  OUT="$(mktemp "${TMPDIR:-/tmp}/codex-run.XXXXXX")" && [ -n "$OUT" ] || die "could not allocate OUT"
+fi
 SERVICE_TIER="default"
 if [ "$PRIORITY" = 1 ]; then
   SERVICE_TIER="priority"
@@ -218,7 +223,7 @@ echo "codex-run: class=$CLASS model=$MODEL ($SOURCE) effort=$EFFORT service_tier
 # --web runs: codex succeeded, the report was written, and OUT= never appeared.
 EVENTS="" SESSION_ID=""
 finish() {
-  if [ -n "$EVENTS" ]; then rm -f -- "$EVENTS"; fi
+  if [ -n "$EVENTS" ]; then rm -f -- "$EVENTS" 2>/dev/null || true; fi
   if [ -n "$SESSION_ID" ]; then printf 'SESSION=%s\n' "$SESSION_ID"; fi
   printf 'OUT=%s\n' "$OUT"
 }
@@ -233,17 +238,31 @@ run_codex() {
 }
 STATUS=0
 if [ "$SESSION" = 1 ]; then
-  command -v jq >/dev/null || die "jq is required for --session and --resume"
-  EVENTS="$(mktemp "${TMPDIR:-/tmp}/codex-events.XXXXXX")"
+  EVENTS="$(mktemp "${TMPDIR:-/tmp}/codex-events.XXXXXX")" && [ -n "$EVENTS" ] || die "could not allocate Codex event file"
+fi
+: > "$OUT" || die "could not truncate OUT: $OUT"
+if [ "$SESSION" = 1 ]; then
   run_codex >"$EVENTS" || STATUS=$?
   if [ "$STATUS" = 0 ]; then
-    RETURNED_ID="$(jq -er 'select(.type == "thread.started") | .thread_id' "$EVENTS" | head -1)" || die "Codex did not return a session ID"
-    [ -z "$RESUME" ] || [ "$RETURNED_ID" = "$RESUME" ] || die "Codex did not return the requested session ID"
-    SESSION_ID="$RETURNED_ID"
+    if ! RETURNED_ID="$(jq -ner 'first(inputs | select(.type == "thread.started")) | .thread_id | strings | select(length > 0)' "$EVENTS")" || [ -z "$RETURNED_ID" ]; then
+      echo "codex-run: Codex did not return a session ID" >&2
+      STATUS=1
+    elif [ -n "$RESUME" ] && [ "$RETURNED_ID" != "$RESUME" ]; then
+      echo "codex-run: Codex did not return the requested session ID" >&2
+      STATUS=1
+    else
+      SESSION_ID="$RETURNED_ID"
+    fi
   else
     jq -r 'select(.type == "error" or .type == "turn.failed") | .message // .error.message // empty' "$EVENTS" >&2 || true
   fi
 else
   run_codex >&2 || STATUS=$?
 fi
-exit "$STATUS"
+if [ "$STATUS" != 0 ]; then
+  if [ ! -s "$OUT" ]; then
+    printf 'codex-run: codex exited %s; the error is on stderr\n' "$STATUS" > "$OUT" || true
+  fi
+  exit 1
+fi
+exit 0

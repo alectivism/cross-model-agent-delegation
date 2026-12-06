@@ -20,11 +20,11 @@ Options go before the class.
 |---|---|---|
 | `prose` | Gemini 4 Neon (Medium) | drafting, rewriting, tone and voice critique |
 | `review` | Gemini 4 Neon (High) | third-family second opinion on a draft, plan, argument or code |
-| `task` | Orchestrator (Neon): Neon plans and judges, Gemini 4 Hydrogen makes the tool calls | multi-step read-only investigation of a `-C` folder (read several files, cross-check, answer) |
+| `task` | Orchestrator (Neon): Neon plans and judges, Gemini 4 Hydrogen makes the tool calls | multi-step investigation of a `-C` folder (read several files, cross-check, answer); agy can write in that folder, so pass a copy if changes are unacceptable |
 | `fast` | Gemini 4 Hydrogen (Low) | extraction, mechanical edits, large-file reads |
 | `image` | Gemini 4 Hydrogen (Medium) | images through agy's built-in `generate_image` tool |
 
-`--model <id>` takes any id from `agy models`, for example `gemini-4-neon-xhigh` for the hardest review. The last stdout line is `OUT=<file>`; read it. Exit 1 means the run failed and OUT says why, including agy's own error line (an unknown model id, say) and any actions headless agy denied. The raw JSON (status, token usage, conversation ID) stays at `<OUT>.json`.
+`--model <id>` takes any id from `agy models`, for example `gemini-4-neon-xhigh` for the hardest review. The last stdout line is `OUT=<file>`; read it. Exit 1 means the run failed and OUT says why, including agy's own error line (an unknown model id, say), any partial answer, and any actions headless agy denied. The raw JSON (status, token usage, conversation ID) stays at `<OUT>.json`.
 
 Image check (2026-12-06, agy 1.5.24): `image` with `-C` pointing at a scratch folder and a request to save `square.png` there returned a 1024x1024 PNG in 28 seconds. The old class model, `gemini-3.8-flash-medium`, now fails with "not recognized as a known model".
 
@@ -48,7 +48,7 @@ Verified on agy 1.5.12 (2026-11-18 and 2026-11-23): headless agy reads and write
 - **Grants don't change this:** Neither `permissions.allow` entries passed with `--settings` nor the `trustedWorkspaces` list made a difference; the trust lists govern interactive prompts only.
 - **Why the default folder is empty:** On 2026-11-17 a run started in `/tmp` read another session's file there.
 
-agy sees only the prompt and its working folder: none of the calling conversation, MCP servers, skills or memory. Its browser subagent doesn't run on macOS, and its web search returns index summaries, not full pages.
+agy sees only the prompt, its working folder and, on `--resume`, its own earlier turns: none of the calling conversation, MCP servers, skills or memory. Its browser subagent doesn't run on macOS, and its web search returns index summaries, not full pages.
 
 ## Quota
 

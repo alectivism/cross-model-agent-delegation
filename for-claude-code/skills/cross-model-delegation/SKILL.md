@@ -18,14 +18,14 @@ Consequential checks run your own Claude subagent and one Codex run in parallel 
 ## Conventions shared by all three wrappers
 
 - **Full brief:** The child sees none of this conversation, no MCP servers and no skills. Give it the goal, the files, what is ruled out, and the output you want.
-- **Output goes to a file:** The last stdout line is `OUT=<file>`; read that file and check the exit status (non-zero means the run failed, and OUT says why). `-o <file>` picks the path.
+- **Output goes to a file:** The last stdout line is `OUT=<file>`; read that file and check the exit status (non-zero means the run failed). agy and grok put the reason in OUT; Codex prints its error on stderr and leaves a one-line pointer in OUT. `-o <file>` picks the path.
 - **Follow-ups use an explicit session ID:** Start with `--session`, capture the `SESSION=<id>` line printed just before `OUT=`, and pass `--resume <id>` with only the follow-up prompt. Keep the class and `-C` of the first call, and send turns on one session one at a time. For `agy-run.sh` and `grok-run.sh`, options go before the class.
 - **Long runs go in the background** with a tool that reports when they finish; a high-effort Grok or Codex review with a folder to read can take 10 to 20 minutes.
 - **Output is a claim, not evidence** (see Handoffs below).
 
 ## Core rule
 
-A PreToolUse hook (`scripts/codex-guard.sh`) blocks raw `codex exec` from the Bash tool. Bypass only with a `CODEX_RAW=1` prefix plus a stated reason (e.g. a flag the wrapper can't express).
+If you register the optional PreToolUse hook (`scripts/codex-guard.sh`), it blocks raw `codex exec` from the Bash tool. Bypass only with a `CODEX_RAW=1` prefix plus a stated reason (e.g. a flag the wrapper can't express).
 
 Never hand-assemble `codex exec` flags. Classify the task into one class and run the wrapper; it owns model, effort, sandbox, service tier, MCP/plugin suppression, auth hygiene, and output handling:
 
@@ -153,7 +153,7 @@ Codex quota is invisible headless; treat the "workspace is out of credits" error
 |---|---|---|
 | Third-family read on a draft, plan or argument; extra opinion on code beside Codex `review` | `review` | Neon (High) |
 | Alternative draft or tone critique (reference only; your main model writes the final text) | `prose` | Neon (Medium) |
-| Multi-step read-only investigation of a folder | `task` with `-C <dir>` | Orchestrator (Neon): Neon plans, Hydrogen reads |
+| Multi-step investigation of a folder (agy can write there: pass a copy) | `task` with `-C <dir>` | Orchestrator (Neon): Neon plans, Hydrogen reads |
 | Extraction, mechanical edits, big-file reads | `fast` | Hydrogen (Low) |
 | Images | `image` | Hydrogen (Medium), through agy's `generate_image` tool |
 
@@ -161,7 +161,7 @@ Codex `review` stays the primary cross-family code reviewer. Headless agy can wr
 
 ## Grok via grok (fourth family)
 
-`scripts/grok-run.sh [--session | --resume id] [--model id] [--effort e] [--web] [-C dir] [-o file] <review|prose|research|task|fast> "<full-context prompt>"` runs the Grok Build CLI on a SuperGrok login, never an API key (the wrapper unsets key variables).
+`scripts/grok-run.sh [--session | --resume id] [--model id] [--effort e] [--web] [--timeout s] [--max-turns n] [-C dir] [-o file] <review|prose|research|task|fast> "<full-context prompt>"` runs the Grok Build CLI on a SuperGrok login, never an API key (the wrapper unsets key variables).
 
 | Use case | Class | Model / effort |
 |---|---|---|
@@ -173,4 +173,4 @@ Codex `review` stays the primary cross-family code reviewer. Headless agy can wr
 
 "Newest grok" is resolved, not pinned: `scripts/grok-models.py` picks the highest plain `grok-X.Y` from `grok models` (grok-4.7 on 2026-12-04), cached 24 hours, so a new release needs no edit. `-fast` variants (twice the usage) are never picked automatically; `--model` or `GROK_MODEL` overrides.
 
-Every run is read-only by construction (read_file, grep and list_dir only, MCP tools removed, `--sandbox read-only`, an untrusted temp working folder), so `-C` may point at the real folder. A high-effort review with a folder took 16 minutes and about 1% of the weekly allowance. Setup, the test runs, billing, quota and what grok's Claude Code import does: [references/grok.md](references/grok.md).
+Every run is read-only by construction (read_file, grep and list_dir only, MCP tools removed, `--sandbox read-only`, an untrusted temp working folder), so `-C` may point at the real folder. The sandbox limits writes, not reads: grok can read any file your account can, and `research` can fetch URLs. A high-effort review with a folder took 16 minutes and about 1% of the weekly allowance. Setup, the test runs, billing, quota and what grok's Claude Code import does: [references/grok.md](references/grok.md).

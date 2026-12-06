@@ -26,7 +26,7 @@ when spawning a built-in or ad-hoc subagent for non-deep work, ALWAYS pass
 
 When shelling out to the Codex CLI non-interactively, always use the wrapper:
 `~/.claude/skills/cross-model-delegation/scripts/codex-run.sh <class> "<prompt>"`
-(classes: commit, implement, explore, ingest, review, hardest). It pins
+(classes: commit, implement, explore, ingest, review, hardest, prose). It pins
 model+effort per class and passes `--ignore-user-config`, which drops all MCP
 servers and plugins (the multi-minute cold-start). Note `-c 'mcp_servers={}'`
 does NOT work — TOML table overrides merge, so an empty table is a no-op.
@@ -40,7 +40,8 @@ For writing work (drafts, rewrites, a third-family read on prose), use
 `~/.claude/skills/cross-model-delegation/scripts/agy-run.sh <class> "<prompt>"`
 (classes: prose, review, task, fast, image). It runs Gemini 4 Neon and
 Hydrogen on your Google AI subscription, never an API key. Codex `review`
-stays the code reviewer. Like Codex, it sees only the prompt.
+stays the code reviewer. It sees only the prompt, the folder you give it with
+`-C` (where it can write) and its own earlier turns on `--resume`.
 
 ## Grok (Grok Build CLI)
 

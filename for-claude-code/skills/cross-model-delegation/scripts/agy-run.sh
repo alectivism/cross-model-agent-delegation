@@ -31,6 +31,7 @@
 # Stdout: SESSION=<id> (with --session or --resume), then OUT=<file> last. Read OUT.
 # Exit status: 0 on success, 1 when the run failed (reason in OUT), 2 on bad usage.
 set -uo pipefail
+umask 077
 die() { echo "agy-run: $*" >&2; exit 2; }
 
 MODEL="" DIR="" OUT="" SESSION=0 RESUME=""
@@ -58,9 +59,14 @@ case "$CLASS" in
 esac
 MODEL="${MODEL:-$DEF}"
 command -v agy >/dev/null || die "agy not installed"
-if [ -z "$DIR" ]; then DIR="$(mktemp -d "${TMPDIR:-/tmp}/agy-run.XXXXXX")"; fi
+if [ -z "$DIR" ]; then
+  DIR="$(mktemp -d "${TMPDIR:-/tmp}/agy-run.XXXXXX")" || die "cannot create working directory"
+fi
 [ -d "$DIR" ] || die "no such dir $DIR"
-OUT="${OUT:-$(mktemp "${TMPDIR:-/tmp}/agy-run.XXXXXX")}"
+if [ -z "$OUT" ]; then
+  OUT="$(mktemp "${TMPDIR:-/tmp}/agy-run.XXXXXX")" || die "cannot create output file"
+fi
+[ -n "$OUT" ] || die "empty output path"
 
 # --print=<prompt> goes last: agy's -p takes the next word as its prompt, so
 # `-p --model X` fails, and the equals form keeps a prompt starting with "-"
@@ -70,7 +76,8 @@ ARGS=(--model "$MODEL" --output-format json)
 # Every exported *_KEY / *_TOKEN variable is unset for this call so an API key in
 # the shell can't take over from the subscription login (agy keeps its own login
 # in the OS keychain and needs none of them).
-( cd "$DIR" && for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
+( cd "$DIR" || exit 1
+  for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
   exec agy "${ARGS[@]}" --print="$PROMPT" </dev/null ) >"$OUT.json" 2>"$OUT.err"
 RC=$?
 if python3 - "$OUT" "$SESSION" "$RESUME" "$RC" <<'PY'
@@ -86,21 +93,47 @@ try:
 except (OSError, ValueError) as error:
     output.write_text(f"agy-run: no JSON result ({error}); see {output}.err\n")
     sys.exit(1)
-answer = d.get("response") or ""
-ok = exit_code == 0 and d.get("status") == "SUCCESS" and bool(answer.strip())
-denied = ", ".join(a.get("action", "?") for a in d.get("denied_actions") or [])
-body = answer or f"agy-run: status {d.get('status')}, no response: {(d.get('error') or '').splitlines()[0] if d.get('error') else 'see ' + str(output) + '.err'}"
+if not isinstance(d, dict):
+    output.write_text(f"agy-run: expected a JSON object; see {output}.json\n")
+    sys.exit(1)
+
+status = d.get("status")
+answer = d.get("response")
+has_answer = isinstance(answer, str) and bool(answer.strip())
+ok = exit_code == 0 and status == "SUCCESS" and has_answer
 conversation = d.get("conversation_id")
-if want_session and ok and (not conversation or (resume and conversation != resume)):
-    body = "agy-run: Antigravity did not return the requested conversation ID"
-    ok = False
-if denied:
-    body += f"\n\nagy-run: denied actions: {denied}"
+session_failed = want_session and ok and (not conversation or (resume and conversation != resume))
+ok = ok and not session_failed
+if ok:
+    body = answer
+else:
+    error = d.get("error")
+    error_lines = str(error).splitlines() if error is not None else []
+    detail = error_lines[0] if error_lines else f"see {output}.err"
+    if session_failed:
+        session_error = "Antigravity did not return the requested conversation ID"
+        detail = f"{detail}; {session_error}" if error_lines else session_error
+    response_note = "" if has_answer else ", no response"
+    body = f"agy-run: status {status}{response_note}: {detail}"
+    if has_answer:
+        body += f"\n\nPartial answer:\n{answer}"
+
+actions = d.get("denied_actions")
+if isinstance(actions, list):
+    denied = ", ".join(
+        str(action.get("action", "?")) for action in actions if isinstance(action, dict)
+    )
+    if denied:
+        body += f"\n\nagy-run: denied actions: {denied}"
 output.write_text(body + "\n")
+try:
+    usage = d.get("usage") or {}
+    duration = d.get("duration_seconds") or 0
+    print(f"agy-run: {status} in {duration:.0f}s, {usage.get('total_tokens', '?')} tokens", file=sys.stderr)
+except Exception:
+    pass
 if want_session and ok:
     print(f"SESSION={conversation}")
-u = d.get("usage") or {}
-print(f"agy-run: {d.get('status')} in {d.get('duration_seconds', 0):.0f}s, {u.get('total_tokens', '?')} tokens", file=sys.stderr)
 sys.exit(0 if ok else 1)
 PY
 then STATUS=0; else STATUS=1; fi

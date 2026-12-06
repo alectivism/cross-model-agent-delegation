@@ -21,7 +21,7 @@
 #   --resume <id>     send a follow-up in that session and print SESSION again
 #   -C <dir>          folder Grok may read (absolute paths); it never becomes the working dir
 #   -o <file>         output file (default: mktemp)
-#   --timeout <sec>   kill the run after this long (default 1800; needs timeout or gtimeout)
+#   --timeout <sec>   kill the run after this long (default 1800 when timeout or gtimeout is available)
 #   --max-turns <n>   cap on agent turns (default 40)
 #
 # Every run is read-only by construction:
@@ -37,9 +37,11 @@
 # Stdout: SESSION=<id> (with --session or --resume), then OUT=<file> last. Read OUT.
 # Exit status: 0 on success, 1 when the run failed (reason in OUT), 2 on bad usage.
 set -uo pipefail
+umask 077
 die() { echo "grok-run: $*" >&2; exit 2; }
 
 MODEL="" EFFORT="" DIR="" OUT="" SESSION=0 RESUME="" WEB=0 TIMEOUT=1800 MAX_TURNS=40
+TIMEOUT_EXPLICIT=0
 while [ $# -gt 2 ]; do
   case "$1" in
     --model) MODEL="$2"; shift 2 ;;
@@ -47,16 +49,27 @@ while [ $# -gt 2 ]; do
     --web) WEB=1; shift ;;
     --session) SESSION=1; shift ;;
     --resume)
-      [ -n "$2" ] || die "empty session ID"
+      [[ "$2" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ]] || die "--resume requires a UUID"
       SESSION=1 RESUME="$2"; shift 2 ;;
     -C) DIR="$2"; shift 2 ;;
     -o) OUT="$2"; shift 2 ;;
-    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --timeout) TIMEOUT="$2" TIMEOUT_EXPLICIT=1; shift 2 ;;
     --max-turns) MAX_TURNS="$2"; shift 2 ;;
     *) die "unknown option $1" ;;
   esac
 done
 [ $# -eq 2 ] || die "usage: grok-run.sh [--session | --resume id] [--model id] [--effort e] [--web] [-C dir] [-o file] <review|prose|research|task|fast> \"<prompt>\""
+[[ "$TIMEOUT" =~ ^0*[1-9][0-9]*$ ]] || die "--timeout must be a positive integer"
+[[ "$MAX_TURNS" =~ ^0*[1-9][0-9]*$ ]] || die "--max-turns must be a positive integer"
+
+# macOS ships no `timeout`; use coreutils' timeout or gtimeout when present.
+TO=()
+if command -v timeout >/dev/null; then TO=(timeout "$TIMEOUT")
+elif command -v gtimeout >/dev/null; then TO=(gtimeout "$TIMEOUT")
+elif [ "$TIMEOUT_EXPLICIT" = 1 ]; then die "--timeout requires timeout or gtimeout"
+else TIMEOUT=""
+fi
+
 CLASS="$1" PROMPT="$2"
 TOOLS="read_file,grep,list_dir"
 case "$CLASS" in
@@ -67,12 +80,12 @@ case "$CLASS" in
   fast)     DEF_EFFORT=low ;;
   *) die "unknown class $CLASS" ;;
 esac
-# Newest plain grok-X.Y from grok's own model list (grok-models.py), so a release needs no edit.
-[ -n "$MODEL" ] || MODEL="$(python3 "$(dirname "$0")/grok-models.py" resolve)" || MODEL=""
-MODEL="${MODEL:-grok-4.7}" EFFORT="${EFFORT:-$DEF_EFFORT}"
+EFFORT="${EFFORT:-$DEF_EFFORT}"
 case "$EFFORT" in low|medium|high|xhigh) ;; *) die "effort must be low, medium, high or xhigh" ;; esac
 GROK="${GROK_PATH:-$HOME/.grok/bin/grok}"
+[[ "$GROK" = /* ]] || GROK="$PWD/$GROK"
 [ -x "$GROK" ] || GROK="$(command -v grok)" || die "grok not installed"
+[[ "$GROK" = /* ]] || GROK="$PWD/$GROK"
 [ -e "$HOME/.grok/auth.json" ] || die "not signed in to grok.com: run \`grok login\` once in a terminal"
 if [ -n "$DIR" ]; then
   [ -d "$DIR" ] || die "no such dir $DIR"
@@ -81,29 +94,63 @@ fi
 
 # Working dir: untrusted and private to this run. A session keeps one dir per ID,
 # because grok files sessions by working dir and resumes them from the same dir.
-SESS_BASE="${TMPDIR:-/tmp}/grok-run-sessions"
 SID_ARGS=()
+if [ "$SESSION" = 1 ]; then
+  USER_ID="$(id -u)" || die "cannot determine current user ID"
+  SESS_BASE="${TMPDIR:-/tmp}/grok-run-sessions-$USER_ID"
+  if [ ! -e "$SESS_BASE" ] && [ ! -L "$SESS_BASE" ]; then
+    mkdir -m 700 "$SESS_BASE" || die "cannot create session root $SESS_BASE"
+  fi
+  [ -d "$SESS_BASE" ] && [ ! -L "$SESS_BASE" ] && [ -O "$SESS_BASE" ] || die "invalid session root $SESS_BASE"
+fi
 if [ -n "$RESUME" ]; then
   WORK="$SESS_BASE/$RESUME"
-  [ -d "$WORK" ] || die "no session dir for $RESUME (sessions live in $SESS_BASE until reboot)"
+  [ -d "$WORK" ] && [ ! -L "$WORK" ] && [ -O "$WORK" ] || die "no valid session dir for $RESUME (sessions live in $SESS_BASE until reboot)"
   SID="$RESUME"; SID_ARGS=(--resume "$RESUME")
 elif [ "$SESSION" = 1 ]; then
-  SID="$(uuidgen | tr 'A-Z' 'a-z')"
-  WORK="$SESS_BASE/$SID"; mkdir -p "$WORK"
+  if command -v uuidgen >/dev/null; then
+    SID="$(uuidgen)" || die "cannot generate session ID"
+  else
+    SID="$(python3 -c 'import uuid; print(uuid.uuid4())')" || die "cannot generate session ID"
+  fi
+  SID="$(printf '%s' "$SID" | tr 'A-Z' 'a-z')" || die "cannot lowercase session ID"
+  [ -n "$SID" ] || die "empty generated session ID"
+  WORK="$SESS_BASE/$SID"
+  mkdir "$WORK" || die "cannot create session dir $WORK"
   SID_ARGS=(--session-id "$SID")
 else
-  SID=""; WORK="$(mktemp -d "${TMPDIR:-/tmp}/grok-run.XXXXXX")"
+  SID=""
+  WORK="$(mktemp -d "${TMPDIR:-/tmp}/grok-run.XXXXXX")" || die "cannot create working dir"
 fi
-OUT="${OUT:-$(mktemp "${TMPDIR:-/tmp}/grok-run.XXXXXX")}"
+[ -n "$WORK" ] || die "empty working dir"
+[[ "$WORK" = /* ]] || WORK="$PWD/$WORK"
+if [ -z "$OUT" ]; then
+  OUT="$(mktemp "${TMPDIR:-/tmp}/grok-run.XXXXXX")" || die "cannot create output file"
+  [ -n "$OUT" ] || die "empty output path"
+fi
+[[ "$OUT" = /* ]] || OUT="$PWD/$OUT"
 
 # The prompt goes in a file so a prompt starting with "-" or a grok command word
 # (e.g. "update") is never read as an option or subcommand.
 {
   if [ -n "$DIR" ]; then
-    printf 'Files for this task are under %s. Read them by absolute path with read_file, grep and list_dir.\n\n' "$DIR"
+    printf 'Files for this task are under %s. Read them by absolute path with read_file, grep and list_dir.\n\n' "$DIR" || die "cannot write $OUT.prompt"
   fi
   printf '%s\n' "$PROMPT"
-} > "$OUT.prompt"
+} > "$OUT.prompt" || die "cannot write $OUT.prompt"
+
+# Browser guard: fail in place if a background run tries to open a sign-in tab.
+GUARD="$(mktemp -d "${TMPDIR:-/tmp}/grok-guard.XXXXXX")" || die "cannot create browser guard dir"
+[ -n "$GUARD" ] || die "empty browser guard dir"
+[[ "$GUARD" = /* ]] || GUARD="$PWD/$GUARD"
+for n in open xdg-open; do
+  printf '#!/bin/sh\nexit 1\n' > "$GUARD/$n" || die "cannot write browser guard $GUARD/$n"
+  chmod +x "$GUARD/$n" || die "cannot set executable permissions on $GUARD/$n"
+done
+
+# Newest plain grok-X.Y from grok's own model list (grok-models.py).
+[ -n "$MODEL" ] || MODEL="$(python3 "$(dirname "$0")/grok-models.py" resolve)" || MODEL=""
+MODEL="${MODEL:-grok-4.7}"
 
 RULES="Headless delegated run. You have read-only tools and cannot edit files, run shell commands or start subagents. Put your complete answer in your final message."
 ARGS=(--prompt-file "$OUT.prompt" --output-format json --model "$MODEL" --effort "$EFFORT"
@@ -112,17 +159,11 @@ ARGS=(--prompt-file "$OUT.prompt" --output-format json --model "$MODEL" --effort
 [ "$WEB" = 1 ] || ARGS+=(--disable-web-search)
 ARGS+=(${SID_ARGS[@]+"${SID_ARGS[@]}"})
 
-# Browser guard: if the login has lapsed, a sign-in must not open a browser tab
-# from a background run; it fails and says so instead.
-GUARD="$(mktemp -d "${TMPDIR:-/tmp}/grok-guard.XXXXXX")"
-# macOS ships no `timeout`; use coreutils' timeout or gtimeout when present.
-TO=()
-if command -v timeout >/dev/null; then TO=(timeout "$TIMEOUT")
-elif command -v gtimeout >/dev/null; then TO=(gtimeout "$TIMEOUT"); fi
-for n in open xdg-open; do printf '#!/bin/sh\nexit 1\n' > "$GUARD/$n"; chmod +x "$GUARD/$n"; done
+[ -n "${TO[0]:-}" ] || echo "grok-run: running with no time limit (timeout and gtimeout are unavailable)" >&2
 # Every exported *_KEY / *_TOKEN variable is unset for this call, so an API key in
 # the shell can never take over from the grok.com login.
-( cd "$WORK" && for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
+( cd "$WORK" || exit 1
+  for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
   exec env GROK_CLAUDE_AGENTS_ENABLED=0 GROK_CLAUDE_HOOKS_ENABLED=0 GROK_CLAUDE_MCPS_ENABLED=0 \
     GROK_CLAUDE_RULES_ENABLED=0 GROK_CLAUDE_SKILLS_ENABLED=0 \
     GROK_CURSOR_AGENTS_ENABLED=0 GROK_CURSOR_HOOKS_ENABLED=0 GROK_CURSOR_MCPS_ENABLED=0 \
@@ -138,19 +179,26 @@ from pathlib import Path
 out = Path(sys.argv[1]); sid = sys.argv[2]; rc = int(sys.argv[3]); timeout = sys.argv[4]
 err_tail = ""
 try:
-    err_tail = " | ".join(l for l in Path(f"{out}.err").read_text().splitlines()[-3:] if l.strip())
+    err_tail = " | ".join(
+        line for line in Path(f"{out}.err").read_text(errors="replace").splitlines()[-3:]
+        if line.strip()
+    )
 except OSError:
     pass
 try:
     d = json.loads(Path(f"{out}.json").read_text())
 except (OSError, ValueError) as e:
-    why = f"timed out after {timeout}s" if rc == 124 else f"exit {rc}, no JSON result ({e})"
+    why = f"timed out after {timeout}s" if rc == 124 and timeout else f"exit {rc}, no JSON result ({e})"
     hint = " Not signed in? Run `grok login` in a terminal." if "sign" in err_tail.lower() or "login" in err_tail.lower() else ""
     out.write_text(f"grok-run: {why}.{hint} stderr: {err_tail}\n")
     sys.exit(1)
-answer = (d.get("text") or d.get("result") or "").strip()
+if not isinstance(d, dict):
+    out.write_text(f"grok-run: run failed: expected a JSON object, got {type(d).__name__}. stderr: {err_tail}\n")
+    sys.exit(1)
+text = d.get("text") or d.get("result")
+answer = text.strip() if isinstance(text, str) else ""
 stop = d.get("stopReason")
-msg = d.get("message") or d.get("error") or ""
+msg = str(d.get("message") or d.get("error") or "")
 ok = rc == 0 and not d.get("is_error") and d.get("type") != "error" and bool(answer)
 if ok:
     body = answer
@@ -160,21 +208,32 @@ else:
     body = f"grok-run: run failed: {why}.{hint} stderr: {err_tail}"
     if answer:
         body += f"\n\nPartial answer:\n{answer}"
+if stop in ("max_tokens", "refusal"):
+    ok = False
+if sid and ok:
+    returned_sid = d.get("sessionId") or d.get("session_id")
+    if not returned_sid:
+        body = f"grok-run: Grok did not return a session ID, expected {sid}"
+        ok = False
+    elif returned_sid != sid:
+        body = f"grok-run: Grok returned session {returned_sid!r}, expected {sid}"
+        ok = False
 if stop and stop != "end_turn":
     body += f"\n\ngrok-run: stop reason {stop} (refusal, token cap or turn cap: treat as incomplete)"
-    ok = False if stop in ("max_tokens", "refusal") else ok
-if sid and ok and d.get("sessionId") not in (None, sid):
-    body = f"grok-run: Grok returned session {d.get('sessionId')}, expected {sid}"
-    ok = False
 out.write_text(body + "\n")
+try:
+    usage = d.get("usage") or {}
+    duration = d.get("duration_ms") or 0
+    turns = d.get("num_turns")
+    cost = d.get("total_cost_usd")
+    print(f"grok-run: {d.get('subtype')} ({stop}) in {duration / 1000:.0f}s, "
+          f"{turns if turns is not None else '?'} turns, {usage.get('total_tokens', '?')} tokens"
+          + (f", API-equivalent ${cost:.3f} (SuperGrok bills its weekly allowance, not this)" if cost else ""),
+          file=sys.stderr)
+except Exception:
+    pass
 if sid and ok:
     print(f"SESSION={sid}")
-u = d.get("usage") or {}
-cost = d.get("total_cost_usd")
-print(f"grok-run: {d.get('subtype')} ({stop}) in {d.get('duration_ms', 0) / 1000:.0f}s, "
-      f"{d.get('num_turns', '?')} turns, {u.get('total_tokens', '?')} tokens"
-      + (f", API-equivalent ${cost:.3f} (SuperGrok bills its weekly allowance, not this)" if cost else ""),
-      file=sys.stderr)
 sys.exit(0 if ok else 1)
 PY
 then STATUS=0; else STATUS=1; fi
