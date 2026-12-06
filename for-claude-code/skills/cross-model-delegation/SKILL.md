@@ -1,11 +1,27 @@
 ---
 name: cross-model-delegation
-description: Use when delegating any task to another model family. Codex CLI (codex exec, GPT-6, "ask Codex", offload to GPT) for code, review and reasoning, or Gemini 4 Argon through the Antigravity CLI (agy, "ask Gemini") for writing. Covers cross-model review, second opinions, choosing a Codex model/effort tier, and Codex-side multi-agent orchestration.
+description: Use when delegating any task to another model family. Codex CLI (codex exec, GPT-6, "ask Codex", offload to GPT) for code, review and reasoning; Gemini 4 Neon and Hydrogen through the Antigravity CLI (agy, "ask Gemini") for writing, a third opinion and images; Grok through the Grok Build CLI (grok, "ask Grok") for a fourth opinion and live web and X research. Covers cross-model review, second opinions, approval votes from several families, follow-up conversations, choosing a Codex model/effort tier, and Codex-side multi-agent orchestration.
 ---
 
-# Cross-Model Delegation (Codex, Gemini)
+# Cross-Model Delegation (Codex, Gemini, Grok)
 
-Two wrappers with one contract: classify the task, run the script, read the file it names. `scripts/codex-run.sh` sends work to the Codex CLI (most of this file). `scripts/agy-run.sh` sends it to Gemini through the Antigravity CLI (see the Gemini section at the end).
+Three wrappers with one contract: classify the task, run the script, read the file it names. `scripts/codex-run.sh` sends work to the Codex CLI (most of this file). `scripts/agy-run.sh` sends it to Gemini through the Antigravity CLI, and `scripts/grok-run.sh` sends it to Grok through the Grok Build CLI (both covered at the end).
+
+| Work | Route |
+|---|---|
+| Code, review, reasoning | Codex: `codex-run.sh <class>` |
+| Third opinion on prose or a plan, alternative drafts, images | Gemini: `agy-run.sh <class>` |
+| Fourth opinion or approval vote; live web and X research | Grok: `grok-run.sh <class>` |
+
+Consequential checks run your own Claude subagent and one Codex run in parallel on the same brief, plus agy for writing; disagreement is the finding. Add a Grok `review` as a fourth vote when the stakes are high or another family's quota is near its limit.
+
+## Conventions shared by all three wrappers
+
+- **Full brief:** The child sees none of this conversation, no MCP servers and no skills. Give it the goal, the files, what is ruled out, and the output you want.
+- **Output goes to a file:** The last stdout line is `OUT=<file>`; read that file and check the exit status (non-zero means the run failed, and OUT says why). `-o <file>` picks the path.
+- **Follow-ups use an explicit session ID:** Start with `--session`, capture the `SESSION=<id>` line printed just before `OUT=`, and pass `--resume <id>` with only the follow-up prompt. Keep the class and `-C` of the first call, and send turns on one session one at a time. For `agy-run.sh` and `grok-run.sh`, options go before the class.
+- **Long runs go in the background** with a tool that reports when they finish; a high-effort Grok or Codex review with a folder to read can take 10 to 20 minutes.
+- **Output is a claim, not evidence** (see Handoffs below).
 
 ## Core rule
 
@@ -20,12 +36,12 @@ ${CLAUDE_SKILL_DIR}/scripts/codex-run.sh <class> [options] "<full-context prompt
 
 ## Models are resolved, not pinned
 
-The wrapper never hard-codes a model slug. Each class maps to a **tier**, and `scripts/codex-models.sh` resolves the tier against Codex's own server-fetched catalog at `~/.codex/models_cache.json` (every `codex` run refreshes it with an ETag check; the wrapper's own calls keep it fresh). New releases (GPT-6.1 Sol, whatever follows) are picked up on the next call with no edit here.
+The wrapper never hard-codes a model slug. Each class maps to a **tier**, and `scripts/codex-models.sh` resolves the tier against Codex's own server-fetched catalog at `~/.codex/models_cache.json` (every `codex` run refreshes it with an ETag check; the wrapper's own calls keep it fresh). New releases (GPT-6.2 Sol and Astra, whatever follows) are picked up on the next call with no edit here.
 
-| Tier | Resolution rule | Resolves to (2026-09-30, codex-cli 0.159.2) |
+| Tier | Resolution rule | Resolves to (2026-12-06, codex-cli 0.169.0) |
 |---|---|---|
-| `frontier` | newest listed `gpt-<ver>-astra` (`$CODEX_FRONTIER_FAMILY`), then any server `upgrade` pointer; if no Astra is listed, top model by priority, with a warning | `gpt-6-astra` |
-| `standard` | newest listed `gpt-<ver>-sol` (`$CODEX_STANDARD_FAMILY`); falls back up to frontier | `gpt-6.1-sol` |
+| `frontier` | newest listed `gpt-<ver>-astra` (`$CODEX_FRONTIER_FAMILY`), then any server `upgrade` pointer; if no Astra is listed, top model by priority, with a warning | `gpt-6.2-astra` |
+| `standard` | newest listed `gpt-<ver>-sol` (`$CODEX_STANDARD_FAMILY`); falls back up to frontier | `gpt-6.2-sol` |
 | `fast` | newest listed `gpt-<ver>-luna` (`$CODEX_FAST_FAMILY`); falls back up to standard | `gpt-6-luna` |
 
 "Newest" is the highest version parsed from the slug (zero-padded, so `6.1` outranks `6`), ties broken by catalog priority. Tiers resolve by family, not catalog rank, because `priority` is the model-picker order, not capability: on 2026-09-22 the catalog listed `gpt-6-sol` at p0 above `gpt-6-astra` at p1, and rank-based resolution swapped the frontier and standard tiers. New models only appear once the CLI is new enough (GPT-6 Sol and Luna arrived with codex-cli 0.156.0, GPT-6.1 Sol with 0.159.x), so update the CLI when OpenAI announces a model.
@@ -46,7 +62,7 @@ Astra, the frontier tier, costs 5x Sol's usage per token (Codex credits per 1M t
 | `hardest` | frontier / high | after another class failed, or genuinely hardest |
 | `prose` | standard / medium | readability and copy editing of reader-facing prose; plain-language review by a second model |
 
-Options: `--escalate` (one rung up: commit→medium, implement/explore/ingest/prose→frontier medium, review→high, hardest→xhigh; never ultra), `--effort low|medium|high|xhigh|max|ultra` (effort only; validated against the model's supported list and stepped down if unsupported), `--model <slug>`, `--priority`, `--verbosity low|medium|high`, `--ctx-mgmt`, `--write`, `--web`, `-C <dir>`, `-o <file>`, `--schema <file>`, `--img <file>`.
+Options: `--escalate` (one rung up: commit→medium, implement/explore/ingest/prose→frontier medium, review→high, hardest→xhigh; never ultra), `--effort low|medium|high|xhigh|max|ultra` (effort only; validated against the model's supported list and stepped down if unsupported), `--model <slug>`, `--priority`, `--verbosity low|medium|high`, `--ctx-mgmt`, `--write`, `--web`, `-C <dir>`, `-o <file>`, `--schema <file>`, `--img <file>`, `--session`, `--resume <id>` (needs `jq`).
 
 | Option | Maps to | Notes |
 |---|---|---|
@@ -61,11 +77,11 @@ Deviating from the mapping means passing a different class, not different flags.
 
 ## Handoffs are claims, not evidence
 
-Codex output is a claim about the world, not an observation of it. Before you act on it or report it to the user:
+Output from any delegated run (Codex, Gemini or Grok) is a claim about the world, not an observation of it. Before you act on it or report it to the user:
 
 - **Re-run any check it says it ran:** "Tests pass", "the import works", "no network calls" are assertions. Run the same command yourself and record what you saw. If you cannot re-run it, label the finding **reported**, not **observed**.
 - **Spot-check the diff, not the summary:** For `implement` and `hardest`, read the actual changed lines. A confident summary can describe code that was never written.
-- **Distinguish "found nothing" from "did not look."** If Codex returns a clean verdict, confirm from its output that it actually inspected the relevant files. With `--ignore-user-config` it has no MCP and cannot look anything up, so a gap in the prompt becomes a silent gap in the review.
+- **Distinguish "found nothing" from "did not look."** If a run returns a clean verdict, confirm from its output that it actually inspected the relevant files. With `--ignore-user-config` it has no MCP and cannot look anything up, so a gap in the prompt becomes a silent gap in the review.
 - **Never chain unverified output into an irreversible action** (commit, push, send, publish, delete). Verify first, or escalate to a second class and compare.
 
 State which of these you did. "Codex reported X; I re-ran `pytest` and observed 8 passed" is the target form.
@@ -129,9 +145,32 @@ Codex quota is invisible headless; treat the "workspace is out of credits" error
 | Raw `codex exec` in a background task hangs | codex waits on piped stdin; the wrapper redirects `</dev/null` |
 | Agent TOML pins drift after a release | `codex-models.sh check`, then `sync-agents` |
 
-## Gemini 4 Argon (third family)
+## Gemini via agy (third family): Neon, Orchestrator, Hydrogen
 
-Same pattern, other vendor: `scripts/agy-run.sh <prose|review|fast|image> "<full-context prompt>"` runs the Antigravity CLI (`agy`) on a Google AI Pro or Ultra subscription (Google account login, never an API key) and prints `OUT=<file>`. Argon writes well and is weaker at code, so use it as the third run on writing checks and as an extra opinion on code, with Codex `review` as the code reviewer. Like Codex it sees only the prompt. The same "claims, not evidence" rules apply.
+`scripts/agy-run.sh [--session | --resume id] [--model id] [-C dir] [-o file] <prose|review|task|fast|image> "<full-context prompt>"` runs the Antigravity CLI (`agy`) on a Google AI Pro or Ultra subscription (Google account login, never an API key). Gemini 4 Neon replaced Argon as the default on 2026-11-18.
 
-Setup, classes, why Argon has no quota reading, the separate Claude/GPT pool inside agy, and gotchas: [references/gemini-agy.md](references/gemini-agy.md).
+| Use case | Class | Model |
+|---|---|---|
+| Third-family read on a draft, plan or argument; extra opinion on code beside Codex `review` | `review` | Neon (High) |
+| Alternative draft or tone critique (reference only; your main model writes the final text) | `prose` | Neon (Medium) |
+| Multi-step read-only investigation of a folder | `task` with `-C <dir>` | Orchestrator (Neon): Neon plans, Hydrogen reads |
+| Extraction, mechanical edits, big-file reads | `fast` | Hydrogen (Low) |
+| Images | `image` | Hydrogen (Medium), through agy's `generate_image` tool |
 
+Codex `review` stays the primary cross-family code reviewer. Headless agy can write inside its working folder: the default is an empty temp folder, so pass `-C` only for a folder it may change, or a copy. Setup, permissions, the built-in `/usage` quota report, the separate Claude pool inside agy, and gotchas: [references/gemini-agy.md](references/gemini-agy.md).
+
+## Grok via grok (fourth family)
+
+`scripts/grok-run.sh [--session | --resume id] [--model id] [--effort e] [--web] [-C dir] [-o file] <review|prose|research|task|fast> "<full-context prompt>"` runs the Grok Build CLI on a SuperGrok login, never an API key (the wrapper unsets key variables).
+
+| Use case | Class | Model / effort |
+|---|---|---|
+| Fourth-family opinion or approval vote on a draft, plan, argument or code | `review` | newest grok, medium (`--effort high` for a consequential verdict) |
+| Critique of reader-facing prose; candidate wording as reference only | `prose` | newest grok, medium |
+| Live web and X research, recency checks | `research` | newest grok, medium, search on |
+| Read-only investigation of a `-C` folder | `task` | newest grok, medium |
+| Extraction, classification | `fast` | newest grok, low |
+
+"Newest grok" is resolved, not pinned: `scripts/grok-models.py` picks the highest plain `grok-X.Y` from `grok models` (grok-4.7 on 2026-12-04), cached 24 hours, so a new release needs no edit. `-fast` variants (twice the usage) are never picked automatically; `--model` or `GROK_MODEL` overrides.
+
+Every run is read-only by construction (read_file, grep and list_dir only, MCP tools removed, `--sandbox read-only`, an untrusted temp working folder), so `-C` may point at the real folder. A high-effort review with a folder took 16 minutes and about 1% of the weekly allowance. Setup, the test runs, billing, quota and what grok's Claude Code import does: [references/grok.md](references/grok.md).

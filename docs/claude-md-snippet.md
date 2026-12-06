@@ -38,7 +38,21 @@ never pipe codex stdout through head/tail.
 
 For writing work (drafts, rewrites, a third-family read on prose), use
 `~/.claude/skills/cross-model-delegation/scripts/agy-run.sh <class> "<prompt>"`
-(classes: prose, review, fast, image). It runs Gemini 4 Argon on your Google
-AI subscription, never an API key. Argon is weaker at code, so Codex `review`
+(classes: prose, review, task, fast, image). It runs Gemini 4 Neon and
+Hydrogen on your Google AI subscription, never an API key. Codex `review`
 stays the code reviewer. Like Codex, it sees only the prompt.
+
+## Grok (Grok Build CLI)
+
+For a fourth opinion or approval vote, or live web and X research, use
+`~/.claude/skills/cross-model-delegation/scripts/grok-run.sh <class> "<prompt>"`
+(classes: review, prose, research, task, fast). It runs the newest Grok on your
+SuperGrok login, read-only. Add it beside the Claude and Codex runs when the
+stakes are high; treat disagreement between families as the finding.
+
+## Follow-ups
+
+All three wrappers take `--session` on the first call and `--resume <id>` on
+later ones (options before the class for agy and grok). Capture the
+`SESSION=<id>` line printed before `OUT=`.
 ```

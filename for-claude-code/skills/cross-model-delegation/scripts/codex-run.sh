@@ -50,9 +50,14 @@
 #   --img <file>    attach an image to the initial prompt (codex -i). Repeatable:
 #                   pass --img once per file. Use for table/figure pages so the
 #                   model reads them multimodally instead of from stripped text.
+#   --session       print SESSION=<uuid> so a follow-up can continue this conversation
+#   --resume <id>   continue that Codex conversation (codex exec resume); prints
+#                   SESSION again. Keep the class and -C of the first call. Needs jq.
 #
-# Prints the output file path on the last line as OUT=<path>. Read that file;
-# NEVER pipe codex stdout through head/tail (silent truncation, 2026-07-14).
+# Prints the output file path on the last line as OUT=<path> (after SESSION=<id>
+# when asked). Read that file; NEVER pipe codex stdout through head/tail (silent
+# truncation, 2026-07-14). Exits with codex's own status: non-zero means the run
+# failed, whatever OUT holds.
 
 set -euo pipefail
 
@@ -61,11 +66,12 @@ MODELS="$HERE/codex-models.sh"
 
 die() { echo "codex-run: $*" >&2; exit 2; }
 
-[ $# -ge 2 ] || die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [-C dir] [-o file] [--schema file] [--img file]... \"<prompt>\""
+[ $# -ge 2 ] || die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] \"<prompt>\""
 
 CLASS="$1"; shift
 ESCALATE=0 WRITE=0 WEB=0 PRIORITY=0 CTX_MGMT=0 VERBOSITY="" DIR="" OUT="" EFFORT_OVERRIDE="" MODEL_OVERRIDE="" SCHEMA=""
 IMAGES=()
+SESSION=0 RESUME=""
 while [ $# -gt 1 ]; do
   case "$1" in
     --escalate)  ESCALATE=1; shift ;;
@@ -85,6 +91,11 @@ while [ $# -gt 1 ]; do
     -o)          OUT="$2"; shift 2 ;;
     --schema)    SCHEMA="$2"; shift 2 ;;
     --img)       [ -f "$2" ] || die "--img file not found: $2"; IMAGES+=("$2"); shift 2 ;;
+    --session)   SESSION=1; shift ;;
+    --resume)    [ "$#" -ge 3 ] || die "--resume needs a session ID and a prompt"
+                 RESUME="$2"
+                 [[ "$RESUME" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ]] || die "--resume needs a Codex session UUID"
+                 SESSION=1; shift 2 ;;
     *)           die "unknown option: $1" ;;
   esac
 done
@@ -192,6 +203,11 @@ if [ "${#IMAGES[@]}" -gt 0 ]; then
   for img in "${IMAGES[@]}"; do ARGS+=("--image=$img"); done
 fi
 [ -n "$DIR" ] && ARGS+=(-C "$DIR")
+# --json streams events to stdout, where the thread.started event carries the
+# session ID; the final message still goes to the -o file. `resume <id>` must be
+# the last thing before the prompt.
+[ "$SESSION" = 1 ] && ARGS+=(--json)
+[ -n "$RESUME" ] && ARGS+=(resume "$RESUME")
 
 echo "codex-run: class=$CLASS model=$MODEL ($SOURCE) effort=$EFFORT service_tier=$SERVICE_TIER sandbox=$SANDBOX web=$WEB images=${#IMAGES[@]}" >&2
 # </dev/null: with piped/absent stdin codex appends a <stdin> block and can hang
@@ -200,10 +216,34 @@ echo "codex-run: class=$CLASS model=$MODEL ($SOURCE) effort=$EFFORT service_tier
 # call would otherwise abort before the path is printed and strand a completed
 # result in a temp file the caller can no longer name. Observed 2026-09-15 on two
 # --web runs: codex succeeded, the report was written, and OUT= never appeared.
-trap 'echo "OUT=$OUT"' EXIT
+EVENTS="" SESSION_ID=""
+finish() {
+  if [ -n "$EVENTS" ]; then rm -f -- "$EVENTS"; fi
+  if [ -n "$SESSION_ID" ]; then printf 'SESSION=%s\n' "$SESSION_ID"; fi
+  printf 'OUT=%s\n' "$OUT"
+}
+trap finish EXIT
 
 # Unset every exported *_KEY / *_TOKEN variable for this call: an API key in the
 # shell would switch codex from the ChatGPT plan to per-token API billing. Codex
 # reads its own login from CODEX_HOME, so it needs none of them.
-( for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
-  exec codex "${ARGS[@]}" "$PROMPT" ) >&2 </dev/null || true
+run_codex() {
+  ( for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
+    exec codex "${ARGS[@]}" "$PROMPT" ) </dev/null
+}
+STATUS=0
+if [ "$SESSION" = 1 ]; then
+  command -v jq >/dev/null || die "jq is required for --session and --resume"
+  EVENTS="$(mktemp "${TMPDIR:-/tmp}/codex-events.XXXXXX")"
+  run_codex >"$EVENTS" || STATUS=$?
+  if [ "$STATUS" = 0 ]; then
+    RETURNED_ID="$(jq -er 'select(.type == "thread.started") | .thread_id' "$EVENTS" | head -1)" || die "Codex did not return a session ID"
+    [ -z "$RESUME" ] || [ "$RETURNED_ID" = "$RESUME" ] || die "Codex did not return the requested session ID"
+    SESSION_ID="$RETURNED_ID"
+  else
+    jq -r 'select(.type == "error" or .type == "turn.failed") | .message // .error.message // empty' "$EVENTS" >&2 || true
+  fi
+else
+  run_codex >&2 || STATUS=$?
+fi
+exit "$STATUS"

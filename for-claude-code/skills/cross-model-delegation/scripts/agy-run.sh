@@ -3,40 +3,57 @@
 # subscription (Google account login, never an API key) and hand the answer back.
 #
 # Usage: agy-run.sh [options] <class> "<full-context prompt>"
-# Classes (model ids from `agy models`, verified 2026-11-06 on agy 1.5.2):
-#   prose    Gemini 4 Argon (Medium)  drafting, rewriting, voice and tone critique
-#   review   Gemini 4 Argon (High)    second opinion or critique of a draft, plan or argument
-#   fast     Gemini 3.8 Flash (Low)   mechanical work, extraction, big-file reads
-#   image    Gemini 3.8 Flash (Medium) image generation via agy's generate_image tool
+# Classes (model ids from `agy models`, verified 2026-12-06 on agy 1.5.24):
+#   prose    Gemini 4 Neon (Medium)      drafting, rewriting, voice and tone critique
+#   review   Gemini 4 Neon (High)        second opinion or critique of a draft, plan, argument or code
+#   task     Orchestrator (Neon)         multi-step read-only investigation of a -C folder:
+#                                        Neon plans and judges, Gemini 4 Hydrogen does the reading
+#   fast     Gemini 4 Hydrogen (Low)     mechanical work, extraction, big-file reads
+#   image    Gemini 4 Hydrogen (Medium)  image generation via agy's generate_image tool
+# Neon and Hydrogen share agy's "Gemini Models" quota (5h + weekly). Neon replaced
+# Argon as the class model on 2026-11-18; agy 1.5.24 no longer lists Argon or
+# Gemini 3.8 Flash. Orchestrator (Neon) is also agy's interactive default.
 # Options:
 #   --model <id>   override the class model (any id from `agy models`)
+#   --session      print SESSION=<conversation id> for later follow-ups
+#   --resume <id>  send a follow-up in that conversation and print SESSION again
 #   -C <dir>       working directory agy may read (default: a fresh empty temp dir)
 #   -o <file>      output file (default: mktemp)
 #
-# agy sees nothing of the calling conversation, has none of Claude's MCP servers
-# or skills, and in print mode runs tools without asking, so the default working
-# dir is an empty temp dir. Pass -C only when it must read files there.
-# Last stdout line: OUT=<file>. Read OUT; a one-line summary goes to stderr.
+# agy sees nothing of the calling conversation and has none of Claude's MCP servers
+# or skills. Headless agy (1.5.12 to 1.5.24) reads and writes freely inside its
+# working dir and denies writes outside it. In the wrapper's default dir, a fresh
+# mktemp dir under $TMPDIR (/var/folders/... on macOS), every write was denied in
+# about 10 runs, so default runs are read-only in practice. A -C dir is writable:
+# pass -C only for a dir agy may change, or a copy. permissions.allow grants via
+# --settings and the trustedWorkspaces list did not change this. Denied actions
+# are listed in OUT.
+# Stdout: SESSION=<id> (with --session or --resume), then OUT=<file> last. Read OUT.
 # Exit status: 0 on success, 1 when the run failed (reason in OUT), 2 on bad usage.
 set -uo pipefail
 die() { echo "agy-run: $*" >&2; exit 2; }
 
-MODEL="" DIR="" OUT=""
+MODEL="" DIR="" OUT="" SESSION=0 RESUME=""
 while [ $# -gt 2 ]; do
   case "$1" in
     --model) MODEL="$2"; shift 2 ;;
+    --session) SESSION=1; shift ;;
+    --resume)
+      [ -n "$2" ] || die "empty conversation ID"
+      SESSION=1 RESUME="$2"; shift 2 ;;
     -C) DIR="$2"; shift 2 ;;
     -o) OUT="$2"; shift 2 ;;
     *) die "unknown option $1" ;;
   esac
 done
-[ $# -eq 2 ] || die "usage: agy-run.sh [--model id] [-C dir] [-o file] <prose|review|fast|image> \"<prompt>\""
+[ $# -eq 2 ] || die "usage: agy-run.sh [--session | --resume id] [--model id] [-C dir] [-o file] <prose|review|task|fast|image> \"<prompt>\""
 CLASS="$1" PROMPT="$2"
 case "$CLASS" in
-  prose)  DEF=gemini-4-argon-medium ;;
-  review) DEF=gemini-4-argon-high ;;
-  fast)   DEF=gemini-3.8-flash-low ;;
-  image)  DEF=gemini-3.8-flash-medium ;;
+  prose)  DEF=gemini-4-neon-medium ;;
+  review) DEF=gemini-4-neon-high ;;
+  task)   DEF=gemini-pro-orchestrator-neon ;;
+  fast)   DEF=gemini-4-hydrogen-low ;;
+  image)  DEF=gemini-4-hydrogen-medium ;;
   *) die "unknown class $CLASS" ;;
 esac
 MODEL="${MODEL:-$DEF}"
@@ -45,27 +62,47 @@ if [ -z "$DIR" ]; then DIR="$(mktemp -d "${TMPDIR:-/tmp}/agy-run.XXXXXX")"; fi
 [ -d "$DIR" ] || die "no such dir $DIR"
 OUT="${OUT:-$(mktemp "${TMPDIR:-/tmp}/agy-run.XXXXXX")}"
 
-# --print=<prompt> keeps a prompt that starts with "-" from being read as a flag
-# (agy rejects `-p --model ...` because -p takes the next word as its prompt).
+# --print=<prompt> goes last: agy's -p takes the next word as its prompt, so
+# `-p --model X` fails, and the equals form keeps a prompt starting with "-"
+# from being read as a flag.
+ARGS=(--model "$MODEL" --output-format json)
+[ -n "$RESUME" ] && ARGS+=("--conversation=$RESUME")
 # Every exported *_KEY / *_TOKEN variable is unset for this call so an API key in
 # the shell can't take over from the subscription login (agy keeps its own login
 # in the OS keychain and needs none of them).
 ( cd "$DIR" && for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
-  exec agy --model "$MODEL" --output-format json --print="$PROMPT" ) >"$OUT.json" 2>"$OUT.err"
+  exec agy "${ARGS[@]}" --print="$PROMPT" </dev/null ) >"$OUT.json" 2>"$OUT.err"
 RC=$?
-if python3 - "$OUT.json" "$OUT" <<'PY'
+if python3 - "$OUT" "$SESSION" "$RESUME" "$RC" <<'PY'
 import json, sys
+from pathlib import Path
+
+output = Path(sys.argv[1])
+want_session = sys.argv[2] == "1"
+resume = sys.argv[3]
+exit_code = int(sys.argv[4])
 try:
-    d = json.load(open(sys.argv[1]))
-except Exception as e:
-    open(sys.argv[2], "w").write(f"agy-run: no JSON result ({e}); see {sys.argv[1]}.err\n"); sys.exit(1)
-ok = d.get("status") == "SUCCESS" and (d.get("response") or "").strip()
-open(sys.argv[2], "w").write((d.get("response") or f"agy-run: status {d.get('status')}") + "\n")
+    d = json.loads(Path(f"{output}.json").read_text())
+except (OSError, ValueError) as error:
+    output.write_text(f"agy-run: no JSON result ({error}); see {output}.err\n")
+    sys.exit(1)
+answer = d.get("response") or ""
+ok = exit_code == 0 and d.get("status") == "SUCCESS" and bool(answer.strip())
+denied = ", ".join(a.get("action", "?") for a in d.get("denied_actions") or [])
+body = answer or f"agy-run: status {d.get('status')}, no response: {(d.get('error') or '').splitlines()[0] if d.get('error') else 'see ' + str(output) + '.err'}"
+conversation = d.get("conversation_id")
+if want_session and ok and (not conversation or (resume and conversation != resume)):
+    body = "agy-run: Antigravity did not return the requested conversation ID"
+    ok = False
+if denied:
+    body += f"\n\nagy-run: denied actions: {denied}"
+output.write_text(body + "\n")
+if want_session and ok:
+    print(f"SESSION={conversation}")
 u = d.get("usage") or {}
 print(f"agy-run: {d.get('status')} in {d.get('duration_seconds', 0):.0f}s, {u.get('total_tokens', '?')} tokens", file=sys.stderr)
 sys.exit(0 if ok else 1)
 PY
 then STATUS=0; else STATUS=1; fi
-[ "$RC" -eq 0 ] || STATUS=1
 echo "OUT=$OUT"
 exit $STATUS
