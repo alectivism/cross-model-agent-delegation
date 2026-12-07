@@ -36,9 +36,9 @@
 #                   heavier on quota than a single call; opt-in only via `--effort ultra`.
 #   --model <slug>  pin an explicit catalog slug for this call (A/B runs,
 #                   reproducing an old result). Caller must state why.
-#   --priority      request the PRIORITY ("Fast") service tier. Bills 2.5x included
-#                   subscription usage (2x purchased credits); OpenAI publishes a
-#                   1.5x speedup for GPT-5.5/5.6 and no figure for GPT-6 (2026-09-30).
+#   --priority      request the PRIORITY ("Fast") service tier. Bills 2x included
+#                   usage on GPT-6.2 Astra/Sol and 2.5x on older models (2x on
+#                   purchased credits); about 1.5x speed on GPT-6.2 Astra (2026-12-06).
 #                   Unrelated to the `fast` MODEL tier (luna). Off by default.
 #                   Default is service_tier="default" to conserve quota.
 #   --write         force workspace-write sandbox
@@ -168,9 +168,10 @@ fi
 SERVICE_TIER="default"
 if [ "$PRIORITY" = 1 ]; then
   SERVICE_TIER="priority"
-  # 2.5x included usage (2x purchased credits); speedup unpublished for GPT-6.
+  # 2x included usage on GPT-6.2, 2.5x on older models (2x purchased credits);
+  # OpenAI documents about 1.5x speed on GPT-6.2 Astra.
   # Rarely worth it for delegated background work, so it must be asked for explicitly.
-  echo "codex-run: WARNING --priority bills 2.5x subscription usage" >&2
+  echo "codex-run: WARNING --priority bills 2x-2.5x subscription usage, depending on the model" >&2
 fi
 
 # --strict-config makes codex REJECT unknown -c keys instead of ignoring them.

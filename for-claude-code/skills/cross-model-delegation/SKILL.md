@@ -66,7 +66,7 @@ Options: `--escalate` (one rung up: `commit` to medium effort; `implement`, `exp
 
 | Option | Maps to | Notes |
 |---|---|---|
-| `--priority` (was `--fast-tier`) | `service_tier="priority"` | "Fast" service tier: 2.5x included subscription usage (2x on purchased credits). OpenAI documents a 1.5x speedup for GPT-5.5/5.6 and publishes no per-model figure for GPT-6 ([Codex speed](https://learn.chatgpt.com/docs/agent-configuration/speed), 2026-09-30). Unrelated to the `fast` model tier. Default is `service_tier="default"`; the catalog marks every model `default_service_tier: priority`, which `--ignore-user-config` would otherwise let through. |
+| `--priority` (was `--fast-tier`) | `service_tier="priority"` | "Fast" service tier: 2x included subscription usage on GPT-6.2 Astra and Sol, 2.5x on older models, 2x on purchased credits ([Codex pricing](https://learn.chatgpt.com/docs/pricing#speed-multipliers), 2026-12-06). OpenAI documents about 1.5x speed on GPT-6.2 Astra ([Codex speed](https://learn.chatgpt.com/docs/agent-configuration/speed)). Unrelated to the `fast` model tier. Default is `service_tier="default"`; the catalog marks every model `default_service_tier: priority`, which `--ignore-user-config` would otherwise let through. |
 | `--effort ultra` | `model_reasoning_effort="ultra"` | Max reasoning plus automatic Codex-side sub-agent delegation. See the Ultra section below. |
 | `--schema <file>` | `--output-schema` | JSON Schema constraining the final message; the `OUT=` file then holds strict JSON. Use whenever you parse the result mechanically. |
 | `--img <file>` | `--image=<file>` | Repeatable (one `--img` per file). Attaches images for multimodal reading (PDF table/figure pages where `pdftotext` loses alignment). The wrapper uses the equals form because clap's variadic `-i file` swallows the prompt. |
@@ -130,7 +130,7 @@ For a fan-out job, run class `explore` or `review` and instruct the orchestrator
 
 ## Quota awareness
 
-Codex quota is invisible headless; treat the "workspace is out of credits" error as the signal to fall back to Claude subagents. Routing everything except review and hardest to Sol keeps Astra's usage for the calls that need it. `--priority` costs 2.5x credits for the same work, so it stays off by default; `ultra` costs a normal call plus its sub-agents, which is fine when the task actually splits. If you maintain a snapshot of your Claude rate limits (for example a statusline script writing `~/.claude/usage-snapshot.json`), check it before large fan-outs and shift heavy reasoning to Codex when the 7-day window runs hot.
+Codex quota is invisible headless; treat the "workspace is out of credits" error as the signal to fall back to Claude subagents. Routing everything except review and hardest to Sol keeps Astra's usage for the calls that need it. `--priority` costs 2x to 2.5x the usage for the same work, depending on the model, so it stays off by default; `ultra` costs a normal call plus its sub-agents, which is fine when the task actually splits. If you maintain a snapshot of your Claude rate limits (for example a statusline script writing `~/.claude/usage-snapshot.json`), check it before large fan-outs and shift heavy reasoning to Codex when the 7-day window runs hot.
 
 ## Common mistakes
 
