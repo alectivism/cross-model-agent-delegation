@@ -137,7 +137,7 @@ efforts() {
 list() {
   have_cache || die "no catalog at $CACHE"
   echo "catalog fetched: $(jq -r .fetched_at "$CACHE")  (client $(jq -r .client_version "$CACHE"))"
-  jq -r '.models[] | select(.visibility=="list") | [ .priority, .slug, (.supported_reasoning_levels|map(.effort)|join("/")), .description ] | @tsv' "$CACHE" \
+  jq -r '.models[] | select(.visibility=="list") | [ .priority, .slug, ((.supported_reasoning_levels // []) | map(.effort // "?") | join("/")), (.description // "") ] | @tsv' "$CACHE" \
     | sort -n | awk -F'\t' '{printf "  p%-3s %-16s %-36s %s\n", $1, $2, $3, $4}'
 }
 

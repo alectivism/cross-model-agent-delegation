@@ -81,7 +81,7 @@ On 2026-12-06 (agy 1.5.24) the report listed two groups, each with a 5-hour and 
 
 ## Claude inside agy
 
-agy also serves Claude Opus and Sonnet 5.5 from a separate Claude and GPT pool on the same Google subscription. On 2026-11-06 an Opus call moved only that pool (to 1.7% of its 5-hour bucket for one 8k-token call) while the Gemini pool stayed at 0%, so it is extra capacity, not a share of Gemini's. It is small, and agy gives those models no skills, MCP servers, memory or CLAUDE.md, which doesn't matter for a self-contained review or writing prompt. Use it when your own Claude quota is tight:
+agy also serves Claude Opus and Sonnet 5.5 from a separate Claude and GPT pool on the same Google subscription. It is extra capacity, not a share of Gemini's, and it doesn't touch your own Claude plan. On an AI Ultra plan on 2026-12-06, one `--model claude-opus-5-5-medium review` call (9.7k tokens, 4 seconds) moved that pool from 0% to 0.19% of its week and 0.36% of its 5-hour bucket, while the Gemini pool stayed at 0.92% and 1.87%. On AI Pro (2026-11-06) a similar 8k-token call took 1.7% of the 5-hour bucket. agy gives those models no skills, MCP servers, memory or CLAUDE.md, which doesn't matter for a self-contained review or second opinion. Use it when your own Claude quota is tight:
 
 ```bash
 scripts/agy-run.sh --model claude-opus-5-5-medium review "..."
@@ -90,4 +90,5 @@ scripts/agy-run.sh --model claude-opus-5-5-medium review "..."
 ## Gotchas the wrapper handles
 
 - `agy -p --model X "prompt"` fails because `-p` takes the next word as its prompt. The wrapper passes `--print="<prompt>"` last, which also keeps a prompt starting with `-` from being read as a flag.
+- agy needs the network and writes logs and history under `~/.gemini`, so it cannot run inside a sandbox that blocks either, such as Codex's workspace sandbox. There the wrapper exits 1 and OUT points to agy's error ("operation not permitted"). Run it outside that sandbox, or with escalated permissions.
 - `--output-format json` returns `status`, `response`, `conversation_id`, `denied_actions` and token `usage`, but not the model that served the call. agy's log (`~/.gemini/antigravity-cli/log/`) records `Resolving model <id>` if you need to check.

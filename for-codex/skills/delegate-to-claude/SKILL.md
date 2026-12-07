@@ -75,6 +75,8 @@ This skill ships no Gemini or Grok wrapper of its own. If you also copied the Cl
 - **Gemini (`agy-run.sh`):** `review` and `prose` on Gemini 4 Neon, `hardest` on Gemini 4 Carbon, `task` on Orchestrator (Neon), `fast` on Gemini 4 Hydrogen, and `image`. `--escalate` moves one rung up (Carbon for `review` and `image`, Orchestrator (Carbon) for `task`). agy can write inside a `-C` folder, so pass a scratch copy.
 - **Grok (`grok-run.sh`):** `review`, `prose`, `research` (live web and X search), `task` and `fast`. Every run is read-only, so `-C` can point at the real folder.
 
+Both need the network and write to their own folders (`~/.gemini`, `~/.grok`), so they fail under Codex's workspace sandbox. They exit 1 and say why in OUT: agy cannot write `~/.gemini` or reach the network, and grok cannot start its own read-only sandbox inside Codex's (both checked on 2026-12-06 with `codex sandbox -P :workspace`). Approve running them outside the sandbox when Codex asks, or run Codex with full access.
+
 Setup, models and limits: `references/gemini-agy.md` and `references/grok.md` in that skill.
 
 ## Writing the prompt
