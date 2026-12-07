@@ -1,0 +1,73 @@
+# Tags and publishes a GitHub release whenever the cross-model-delegation
+# version in .claude-plugin/marketplace.json changes on main. The version
+# string is the release: bump it in marketplace.json and in each plugin's
+# .claude-plugin/plugin.json, push, and this job does the rest. A version that
+# already has a tag is skipped, so re-runs are harmless.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .claude-plugin/marketplace.json
+      - for-claude-code/.claude-plugin/plugin.json
+      - for-codex/.claude-plugin/plugin.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check that marketplace and plugin versions agree
+        run: |
+          set -euo pipefail
+          status=0
+          while read -r name version src; do
+            declared=$(jq -r '.version' "$src/.claude-plugin/plugin.json")
+            if [ "$declared" != "$version" ]; then
+              echo "::error::$name is $version in marketplace.json but $declared in $src/.claude-plugin/plugin.json"
+              status=1
+            fi
+          done < <(jq -r '.plugins[] | "\(.name) \(.version) \(.source)"' .claude-plugin/marketplace.json)
+          exit $status
+
+      - name: Tag and release a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r '.plugins[] | select(.name == "cross-model-delegation") | .version' .claude-plugin/marketplace.json)
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; nothing to release."
+            exit 0
+          fi
+          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          plugins=$(jq -r '[.plugins[] | "\(.name) \(.version)"] | join(", ")' .claude-plugin/marketplace.json)
+          {
+            echo "**Commits:**"
+            if [ -n "$prev" ]; then
+              git log --first-parent --reverse --format='- %s' "$prev..HEAD"
+            else
+              git log --first-parent --reverse --format='- %s'
+            fi
+            echo
+            echo "Plugin versions: $plugins."
+            if [ -n "$prev" ]; then
+              echo
+              echo "Full changelog: https://github.com/$REPO/compare/$prev...$tag"
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" --latest
