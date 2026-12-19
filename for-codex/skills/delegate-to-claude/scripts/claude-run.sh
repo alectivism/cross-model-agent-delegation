@@ -58,10 +58,10 @@ PROMPT="$1"
 # Full IDs, not aliases, so a CLI alias change can never move a tier silently.
 # History: on 2.1.220 (2026-07-27) `--model haiku` fell through to Sonnet 5 and
 # billed at Sonnet; on 2.1.286 (2026-09-30) all four aliases resolve correctly
-# (haiku -> claude-haiku-4-5-20251001, sonnet -> claude-sonnet-5-5, opus ->
-# claude-opus-5-5, fable -> claude-fable-5-1). Verified via modelUsage in the
-# --output-format json envelope. Bump these when Anthropic ships a new model.
-HAIKU="claude-haiku-4-5-20251001"
+# (haiku, sonnet, opus and fable each resolved to the model of their tier).
+# Verified via modelUsage in the --output-format json envelope. Bump these when
+# Anthropic ships a new model (haiku moved to claude-haiku-5-5 on 2026-12-19).
+HAIKU="claude-haiku-5-5"
 SONNET="claude-sonnet-5-5"
 OPUS="claude-opus-5-5"
 

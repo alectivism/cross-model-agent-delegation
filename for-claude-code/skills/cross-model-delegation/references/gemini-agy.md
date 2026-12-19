@@ -1,11 +1,11 @@
-# Gemini via the Antigravity CLI (agy): Neon, Carbon, Orchestrator, Hydrogen
+# Gemini via the Antigravity CLI (agy): Neon, Carbon, Orchestrator, fast tier
 
 Google retired the Gemini CLI for consumer accounts on 2026-06-18; the Antigravity CLI (`agy`) replaced it. `agy` runs on a Google AI Pro or Ultra subscription through a Google account login stored in the OS keychain, so a call costs nothing beyond the subscription. On agy 1.5.25 (2026-12-06), `agy models` lists Gemini 4 Neon (low to xhigh), Gemini 4 Carbon (low to high), Gemini 4 Hydrogen (low to xhigh), three Orchestrator modes (Neon, Carbon and Argon), and Claude Opus and Sonnet 5.5. Standalone Argon and Gemini 3.8 Flash are gone: 9to5Google reported on 2026-11-23 that both would leave Antigravity on 2026-11-30, and agy 1.5.24 no longer listed them.
 
 ## Setup
 
 1. Install the Antigravity CLI from Google's installer, then run `agy` once interactively and sign in with your Google account.
-2. `agy models` must list `gemini-4-neon-*` and `gemini-4-hydrogen-*`. `gemini-4-carbon-*` needs paid AI Pro, Ultra or Enterprise; without it, `hardest` and `--escalate` on `review`, `task` and `image` fail with agy's "not recognized" error. agy self-updates on launch; if a model is missing, start it once interactively so it updates.
+2. `agy models` must list `gemini-4-neon-*` and `gemini-helium-*`. `gemini-4-carbon-*` needs paid AI Pro, Ultra or Enterprise; without it, `hardest` and `--escalate` on `review`, `task` and `image` fail with agy's "not recognized" error. agy self-updates on launch; if a model is missing, start it once interactively so it updates.
 3. Optional: to make sure an API key never takes over, set `security.auth.enforcedType` to `oauth-personal` in `~/.gemini/settings.json` and list any Gemini or Google API-key variables you export under `advanced.excludedEnvVars`. The wrapper also unsets every exported `*_KEY` and `*_TOKEN` variable for its own call.
 
 ## Run it
@@ -22,7 +22,7 @@ Options go before the class.
 | `review` | Neon (High) | Carbon (High) | third-family second opinion on a draft, plan, argument or code |
 | `hardest` | Carbon (High) | (top rung) | the hardest reasoning: a consequential verdict, long multi-constraint analysis, security or science questions |
 | `task` | Orchestrator (Neon): Neon plans and judges, Hydrogen makes the tool calls | Orchestrator (Carbon) | multi-step investigation of a `-C` folder (read several files, cross-check, answer); agy can write in that folder, so pass a copy if changes are unacceptable |
-| `fast` | Hydrogen (Low) | Hydrogen (Medium) | extraction, mechanical edits, large-file reads |
+| `fast` | fast tier: Helium (Low) | Helium (Medium) | extraction, mechanical edits, large-file reads |
 | `image` | Neon (Medium) | Carbon (High) | images: the model writes the brief, agy's image tool renders it |
 
 `--model <id>` takes any id from `agy models`, for example `gemini-4-neon-xhigh`, and wins over `--escalate`. The last stdout line is `OUT=<file>`; read it. Exit 1 means the run failed and OUT says why, including agy's own error line (an unknown model id, say), any partial answer, and any actions headless agy denied. The raw JSON (status, token usage, conversation ID) stays at `<OUT>.json`.
