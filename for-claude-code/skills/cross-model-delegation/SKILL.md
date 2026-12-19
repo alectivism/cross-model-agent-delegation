@@ -145,7 +145,7 @@ Codex quota is invisible headless; treat the "workspace is out of credits" error
 | Raw `codex exec` in a background task hangs | codex waits on piped stdin; the wrapper redirects `</dev/null` |
 | Agent TOML pins drift after a release | `codex-models.sh check`, then `sync-agents` |
 
-## Gemini via agy (third family): Neon, Carbon, Orchestrator, Hydrogen
+## Gemini via agy (third family): Neon, Carbon, Orchestrator, fast tier
 
 `scripts/agy-run.sh [--session | --resume id] [--escalate] [--model id] [-C dir] [-o file] <prose|review|hardest|task|fast|image> "<full-context prompt>"` runs the Antigravity CLI (`agy`) on a Google AI Pro or Ultra subscription (Google account login, never an API key). Neon is the default model; Carbon, Google's strongest and most quota-hungry, runs only on `hardest` or `--escalate`.
 
@@ -155,7 +155,7 @@ Codex quota is invisible headless; treat the "workspace is out of credits" error
 | The hardest reasoning: a consequential verdict, long multi-constraint analysis, security or science | `hardest` | Carbon (High) | (top rung) |
 | Alternative draft or tone critique (reference only; your main model writes the final text) | `prose` | Neon (Medium) | Neon (High) |
 | Multi-step investigation of a folder (agy can write there: pass a copy) | `task` with `-C <dir>` | Orchestrator (Neon): Neon plans, Hydrogen executes | Orchestrator (Carbon) |
-| Extraction, mechanical edits, big-file reads | `fast` | Hydrogen (Low) | Hydrogen (Medium) |
+| Extraction, mechanical edits, big-file reads | `fast` | fast tier: Helium (Low) | Helium (Medium) |
 | Images (the renderer is fixed; the model writes the brief) | `image` | Neon (Medium) | Carbon (High) |
 
 This follows Google's model guide: Orchestrator for most multi-step work, Neon or Carbon alone when every step needs deep reasoning, Hydrogen for fast, well-defined work. Use `hardest` or `--escalate` when a wrong answer would be costly, and check `agy -p /usage --output-format json` before a batch of Carbon calls. Codex `review` stays the primary cross-family code reviewer. Headless agy can write inside its working folder: the default is an empty temp folder, so pass `-C` only for a folder it may change, or a copy. Which model when (with sources), the Orchestrator's planner and executor, images, setup, permissions, quota, the separate Claude pool inside agy, and gotchas: [references/gemini-agy.md](references/gemini-agy.md).

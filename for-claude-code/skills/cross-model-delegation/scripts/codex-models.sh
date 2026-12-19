@@ -40,7 +40,7 @@ STANDARD_FAMILY="${CODEX_STANDARD_FAMILY:-sol}"
 FAST_FAMILY="${CODEX_FAST_FAMILY:-luna}"
 # Last-resort pins if the catalog is missing or unreadable. Update when you
 # notice them drifting; `check` warns when they disagree with the catalog.
-FALLBACK_FRONTIER="gpt-6.2-astra"
+FALLBACK_FRONTIER="gpt-6.3-astra"
 FALLBACK_STANDARD="gpt-6.2-sol"
 FALLBACK_FAST="gpt-6-luna"
 STALE_DAYS=7
