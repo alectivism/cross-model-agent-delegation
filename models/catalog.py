@@ -213,11 +213,11 @@ def render_catalog(data):
         label = f"{name} (`{slug}`)" if name != slug else f"`{slug}`"
         price = model.get("price")
         rate = (f"[{money(price['input'])} / {money(price['output'])}]({price['source_url']}) "
-                f"({price['checked']})" if price else "—")
+                f"({price['checked']})" if price else "n/a")
         if price and price["notes"]:
             rate += f" · {price['notes']}"
-        rows.append([model["provider"], label, model["status"], ", ".join(model.get("kit_roles", [])) or "—",
-                     rate, model.get("released") or "—"])
+        rows.append([model["provider"], label, model["status"], ", ".join(model.get("kit_roles", [])) or "n/a",
+                     rate, model.get("released") or "n/a"])
         for score in model.get("scores", []):
             groups[score["benchmark"], score["version"]].append((label, score))
 
@@ -229,8 +229,8 @@ def render_catalog(data):
         for label, entry in entries:
             space = "" if entry["score_unit"] == "%" else " "
             score = f"{entry['score']:g}{space}{entry['score_unit']}"
-            cost = "—" if entry["cost_per_task"] is None else f"{entry['cost_per_task']:g} {entry['cost_unit']}"
-            results.append([label, entry["effort"] or "—", score, cost, entry["harness"] or "—",
+            cost = "n/a" if entry["cost_per_task"] is None else f"{entry['cost_per_task']:g} {entry['cost_unit']}"
+            results.append([label, entry["effort"] or "n/a", score, cost, entry["harness"] or "n/a",
                             f"[{entry['date']}]({entry['source_url']})"])
         benchmarks.extend([f"### {benchmark} {version}",
                            table(["Model", "Effort", "Score", "Cost", "Harness", "Source date"], results)])

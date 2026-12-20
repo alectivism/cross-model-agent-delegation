@@ -39,33 +39,33 @@ Generated from models/catalog.json on 2026-12-20.
 | google | Gemini 4 Carbon (`gemini-4-carbon`) | adopted | agy-run.sh hardest, agy-run.sh review --escalate, agy-run.sh image --escalate, agy-run.sh task planner --escalate | [$4 / $20](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-10 |
 | google | Gemini 4 Hydrogen (`gemini-4-hydrogen`) | adopted | agy-run.sh task executor | [$1.50 / $7.50](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) (2026-12-20) · Standard uncached text rates. | 2026-11-12 |
 | google | Gemini Helium (`gemini-helium`) | adopted | agy-run.sh fast | [$1.50 / $7.50](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-20) · Standard uncached text rates. | 2026-12-18 |
-| google | Gemini Pro Orchestrator (Neon) (`gemini-pro-orchestrator-neon`) | adopted | agy-run.sh task | — | — |
-| google | Gemini Pro Orchestrator (Carbon) (`gemini-pro-orchestrator`) | adopted | agy-run.sh task --escalate | — | — |
+| google | Gemini Pro Orchestrator (Neon) (`gemini-pro-orchestrator-neon`) | adopted | agy-run.sh task | n/a | n/a |
+| google | Gemini Pro Orchestrator (Carbon) (`gemini-pro-orchestrator`) | adopted | agy-run.sh task --escalate | n/a | n/a |
 | openai | GPT-6.3 Astra (`gpt-6.3-astra`) | adopted | codex-run.sh review, codex-run.sh hardest, codex-run.sh implement --escalate, codex-run.sh explore --escalate, codex-run.sh ingest --escalate, codex-run.sh prose --escalate, Codex agent sol-reviewer | [$8 / $40](https://developers.openai.com/api/docs/pricing) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-12-11 |
 | openai | GPT-6.2 Sol (`gpt-6.2-sol`) | adopted | codex-run.sh implement, codex-run.sh explore, codex-run.sh ingest, codex-run.sh prose, Codex agent terra-ingest | [$2 / $10](https://developers.openai.com/api/docs/pricing) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-11-17 |
 | openai | GPT-6 Luna (`gpt-6-luna`) | adopted | codex-run.sh commit, Codex agent luna-leaf | [$0.10 / $0.50](https://developers.openai.com/api/docs/pricing) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-22 |
 | xai | Grok 4.7 (`grok-4.7`) | adopted | grok-run.sh review, grok-run.sh prose, grok-run.sh research, grok-run.sh task, grok-run.sh fast | [$2 / $6](https://docs.grok.com/developers/pricing) (2026-12-20) · Below 200,000 input tokens. Long-context rates are $4 / $12. | 2026-09-21 |
-| anthropic | Claude Fable 5.1 (`claude-fable-5-1`) | retired | — | [$10 / $50](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-01 |
-| anthropic | Claude Fable 5.2 (`claude-fable-5-2`) | candidate | — | [$8 / $40](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-09 |
-| anthropic | Claude Fable 5 (`claude-fable-5`) | retired | — | — | — |
-| anthropic | Claude Opus 4.5 (`claude-opus-4-5-20251101`) | retired | — | — | — |
-| anthropic | Claude Opus 4.6 (`claude-opus-4-6`) | retired | — | — | — |
-| anthropic | Claude Opus 4.7 (`claude-opus-4-7`) | retired | — | — | — |
-| anthropic | Claude Opus 4.8 (`claude-opus-4-8`) | retired | — | — | — |
-| anthropic | Claude Sonnet 4.6 (`claude-sonnet-4-6`) | retired | — | — | — |
-| openai | `gpt-6.1-terra` | candidate | — | — | — |
-| anthropic | Claude Opus 5 (`claude-opus-5`) | retired | — | [$5 / $25](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | — |
-| anthropic | Claude Sonnet 5 (`claude-sonnet-5`) | retired | — | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | — |
-| anthropic | Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) | retired | — | [$1 / $5](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | — |
-| google | Gemini 4 Argon (`gemini-4-argon`) | retired | — | — | — |
-| google | Gemini 3.8 Flash (`gemini-3.8-flash`) | retired | — | — | — |
-| google | Gemini Pro Orchestrator (Argon) (`gemini-pro-orchestrator-argon`) | retired | — | — | — |
-| openai | GPT-6.2 Astra (`gpt-6.2-astra`) | retired | — | [$8 / $40](https://developers.openai.com/api/docs/models/gpt-6.2-astra) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-11-17 |
-| openai | GPT-6 Astra (`gpt-6-astra`) | retired | — | [$10 / $50](https://developers.openai.com/api/docs/models/gpt-6-astra) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-03 |
-| openai | GPT-6.1 Sol (`gpt-6.1-sol`) | retired | — | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6.1-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-29 |
-| openai | GPT-6 Sol (`gpt-6-sol`) | retired | — | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-22 |
-| openai | GPT-5.6 Luna (`gpt-5.6-luna`) | retired | — | [$0.20 / $1.20](https://developers.openai.com/api/docs/models/gpt-5.6-luna) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | — |
-| xai | Grok 4.6 (`grok-4.6`) | retired | — | [$2 / $6](https://docs.grok.com/developers/pricing) (2026-12-20) · Below 200,000 input tokens. Long-context rates are $4 / $12. | — |
+| anthropic | Claude Fable 5.1 (`claude-fable-5-1`) | retired | n/a | [$10 / $50](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-01 |
+| anthropic | Claude Fable 5.2 (`claude-fable-5-2`) | candidate | n/a | [$8 / $40](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-09 |
+| anthropic | Claude Fable 5 (`claude-fable-5`) | retired | n/a | n/a | n/a |
+| anthropic | Claude Opus 4.5 (`claude-opus-4-5-20251101`) | retired | n/a | n/a | n/a |
+| anthropic | Claude Opus 4.6 (`claude-opus-4-6`) | retired | n/a | n/a | n/a |
+| anthropic | Claude Opus 4.7 (`claude-opus-4-7`) | retired | n/a | n/a | n/a |
+| anthropic | Claude Opus 4.8 (`claude-opus-4-8`) | retired | n/a | n/a | n/a |
+| anthropic | Claude Sonnet 4.6 (`claude-sonnet-4-6`) | retired | n/a | n/a | n/a |
+| openai | `gpt-6.1-terra` | candidate | n/a | n/a | n/a |
+| anthropic | Claude Opus 5 (`claude-opus-5`) | retired | n/a | [$5 / $25](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | n/a |
+| anthropic | Claude Sonnet 5 (`claude-sonnet-5`) | retired | n/a | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | n/a |
+| anthropic | Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) | retired | n/a | [$1 / $5](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | n/a |
+| google | Gemini 4 Argon (`gemini-4-argon`) | retired | n/a | n/a | n/a |
+| google | Gemini 3.8 Flash (`gemini-3.8-flash`) | retired | n/a | n/a | n/a |
+| google | Gemini Pro Orchestrator (Argon) (`gemini-pro-orchestrator-argon`) | retired | n/a | n/a | n/a |
+| openai | GPT-6.2 Astra (`gpt-6.2-astra`) | retired | n/a | [$8 / $40](https://developers.openai.com/api/docs/models/gpt-6.2-astra) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-11-17 |
+| openai | GPT-6 Astra (`gpt-6-astra`) | retired | n/a | [$10 / $50](https://developers.openai.com/api/docs/models/gpt-6-astra) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-03 |
+| openai | GPT-6.1 Sol (`gpt-6.1-sol`) | retired | n/a | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6.1-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-29 |
+| openai | GPT-6 Sol (`gpt-6-sol`) | retired | n/a | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-22 |
+| openai | GPT-5.6 Luna (`gpt-5.6-luna`) | retired | n/a | [$0.20 / $1.20](https://developers.openai.com/api/docs/models/gpt-5.6-luna) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | n/a |
+| xai | Grok 4.6 (`grok-4.6`) | retired | n/a | [$2 / $6](https://docs.grok.com/developers/pricing) (2026-12-20) · Below 200,000 input tokens. Long-context rates are $4 / $12. | n/a |
 
 <!-- catalog:end -->
 
@@ -81,33 +81,33 @@ Generated from models/catalog.json on 2026-12-20.
 
 | Model | Effort | Score | Cost | Harness | Source date |
 | --- | --- | --- | --- | --- | --- |
-| Claude Opus 5.5 (`claude-opus-5-5`) | low | 32 index points | 1.16 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
-| Claude Opus 5.5 (`claude-opus-5-5`) | medium | 45 index points | 2.91 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | low | 23 index points | 0.63 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra) |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | medium | 28 index points | 0.94 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra) |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | high | 38 index points | 1.98 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra) |
-| Claude Haiku 5.5 (`claude-haiku-5-5`) | low | 17 index points | 0.18 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/glm-5-4-vs-claude-haiku-5-5) |
-| GPT-6.2 Sol (`gpt-6.2-sol`) | low | 36 index points | 0.22 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
-| GPT-6.2 Sol (`gpt-6.2-sol`) | medium | 48 index points | 0.47 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
-| GPT-6.2 Sol (`gpt-6.2-sol`) | high | 51 index points | 0.65 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
-| GPT-6.2 Sol (`gpt-6.2-sol`) | max | 54 index points | 1.14 USD per task | — | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
+| Claude Opus 5.5 (`claude-opus-5-5`) | low | 32 index points | 1.16 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
+| Claude Opus 5.5 (`claude-opus-5-5`) | medium | 45 index points | 2.91 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | low | 23 index points | 0.63 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra) |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | medium | 28 index points | 0.94 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra) |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | high | 38 index points | 1.98 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra) |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | low | 17 index points | 0.18 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/glm-5-4-vs-claude-haiku-5-5) |
+| GPT-6.2 Sol (`gpt-6.2-sol`) | low | 36 index points | 0.22 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
+| GPT-6.2 Sol (`gpt-6.2-sol`) | medium | 48 index points | 0.47 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
+| GPT-6.2 Sol (`gpt-6.2-sol`) | high | 51 index points | 0.65 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
+| GPT-6.2 Sol (`gpt-6.2-sol`) | max | 54 index points | 1.14 USD per task | n/a | [2026-12-20](https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol) |
 
 ### Vals Terminal-Bench 4.1
 
 | Model | Effort | Score | Cost | Harness | Source date |
 | --- | --- | --- | --- | --- | --- |
-| Claude Opus 5.5 (`claude-opus-5-5`) | — | 62.12% | 13.48 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | — | 63.64% | 10.75 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Claude Haiku 5.5 (`claude-haiku-5-5`) | — | 35.86% | 3.12 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Gemini 4 Neon (`gemini-4-neon`) | — | 63.64% | 6.42 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Gemini 4 Carbon (`gemini-4-carbon`) | — | 64.14% | 7.45 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Gemini 4 Hydrogen (`gemini-4-hydrogen`) | — | 53.53% | 7.56 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Gemini Helium (`gemini-helium`) | — | 46.97% | 1.27 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| GPT-6.3 Astra (`gpt-6.3-astra`) | — | 71.72% | 5.53 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| GPT-6.2 Sol (`gpt-6.2-sol`) | — | 58.08% | 1.13 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| Claude Fable 5.2 (`claude-fable-5-2`) | — | 66.16% | 14.56 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| GPT-6.2 Astra (`gpt-6.2-astra`) | — | 65.66% | 4.69 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
-| GPT-6.1 Sol (`gpt-6.1-sol`) | — | 55.56% | 1.72 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Claude Opus 5.5 (`claude-opus-5-5`) | n/a | 62.12% | 13.48 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | n/a | 63.64% | 10.75 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | n/a | 35.86% | 3.12 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Gemini 4 Neon (`gemini-4-neon`) | n/a | 63.64% | 6.42 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Gemini 4 Carbon (`gemini-4-carbon`) | n/a | 64.14% | 7.45 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Gemini 4 Hydrogen (`gemini-4-hydrogen`) | n/a | 53.53% | 7.56 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Gemini Helium (`gemini-helium`) | n/a | 46.97% | 1.27 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| GPT-6.3 Astra (`gpt-6.3-astra`) | n/a | 71.72% | 5.53 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| GPT-6.2 Sol (`gpt-6.2-sol`) | n/a | 58.08% | 1.13 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| Claude Fable 5.2 (`claude-fable-5-2`) | n/a | 66.16% | 14.56 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| GPT-6.2 Astra (`gpt-6.2-astra`) | n/a | 65.66% | 4.69 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
+| GPT-6.1 Sol (`gpt-6.1-sol`) | n/a | 55.56% | 1.72 USD per test | mini-swe-agent (avg@3) | [2026-12-20](https://www.vals.ai/benchmarks/terminal-bench-4-1) |
 
 <!-- catalog:scores:end -->
 
