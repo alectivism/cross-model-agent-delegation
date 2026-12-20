@@ -1,0 +1,1232 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-20",
+  "models": [
+    {
+      "id": "claude-opus-5-5",
+      "provider": "anthropic",
+      "name": "Claude Opus 5.5",
+      "family": "opus",
+      "tier": "frontier",
+      "released": "2026-09-22",
+      "first_seen": "2026-09-30",
+      "status": "adopted",
+      "access": [
+        "api",
+        "claude-subscription",
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "claude-run.sh hardest",
+        "claude-run.sh review --escalate"
+      ],
+      "price": {
+        "input": 4,
+        "output": 20,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "context_tokens": 1000000,
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "low",
+          "score": 32,
+          "score_unit": "index points",
+          "cost_per_task": 1.16,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "medium",
+          "score": 45,
+          "score_unit": "index points",
+          "cost_per_task": 2.91,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 62.12,
+          "score_unit": "%",
+          "cost_per_task": 13.48,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Default Claude orchestrator documented by the kit. Previously compared with Fable 5.1 on the vendor-published 478-task SWE-bench Pro subset."
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "name": "Claude Sonnet 5.5",
+      "family": "sonnet",
+      "tier": "standard",
+      "released": "2026-09-28",
+      "first_seen": "2026-09-30",
+      "status": "adopted",
+      "access": [
+        "api",
+        "claude-subscription",
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "claude-run.sh implement",
+        "claude-run.sh explore",
+        "claude-run.sh review",
+        "claude-run.sh commit --escalate",
+        "claude-run.sh ingest --escalate"
+      ],
+      "price": {
+        "input": 2,
+        "output": 10,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "context_tokens": 1000000,
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "low",
+          "score": 23,
+          "score_unit": "index points",
+          "cost_per_task": 0.63,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "medium",
+          "score": 28,
+          "score_unit": "index points",
+          "cost_per_task": 0.94,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "high",
+          "score": 38,
+          "score_unit": "index points",
+          "cost_per_task": 1.98,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 63.64,
+          "score_unit": "%",
+          "cost_per_task": 10.75,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "The September benchmark chart used a prerelease deployment with a structured-output bug fixed at launch."
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "name": "Claude Haiku 5.5",
+      "family": "haiku",
+      "tier": "fast",
+      "released": "2026-10-07",
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [
+        "claude-run.sh commit",
+        "claude-run.sh ingest"
+      ],
+      "price": {
+        "input": 0.1,
+        "output": 0.5,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Up to 100,000 input tokens. Above that threshold, rates are $0.50 / $2.50.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "context_tokens": 1000000,
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "low",
+          "score": 17,
+          "score_unit": "index points",
+          "cost_per_task": 0.18,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/glm-5-4-vs-claude-haiku-5-5"
+        },
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 35.86,
+          "score_unit": "%",
+          "cost_per_task": 3.12,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "gemini-4-neon",
+      "provider": "google",
+      "name": "Gemini 4 Neon",
+      "family": "neon",
+      "tier": "standard",
+      "released": "2026-11-18",
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "api",
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "agy-run.sh prose",
+        "agy-run.sh review",
+        "agy-run.sh image",
+        "agy-run.sh task planner"
+      ],
+      "price": {
+        "input": 3,
+        "output": 15,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://aistudio.google.com/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "context_tokens": null,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 63.64,
+          "score_unit": "%",
+          "cost_per_task": 6.42,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Replaced Gemini 4 Argon in the Antigravity wrapper. The wrapper uses Google AI Pro or Ultra subscription quota."
+    },
+    {
+      "id": "gemini-4-carbon",
+      "provider": "google",
+      "name": "Gemini 4 Carbon",
+      "family": "carbon",
+      "tier": "frontier",
+      "released": "2026-11-10",
+      "first_seen": "2026-12-06",
+      "status": "adopted",
+      "access": [
+        "api",
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "agy-run.sh hardest",
+        "agy-run.sh review --escalate",
+        "agy-run.sh image --escalate",
+        "agy-run.sh task planner --escalate"
+      ],
+      "price": {
+        "input": 4,
+        "output": 20,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://aistudio.google.com/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "context_tokens": null,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 64.14,
+          "score_unit": "%",
+          "cost_per_task": 7.45,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Available to AI Pro on 2026-11-23. Available via API by 2026-11-30. The Antigravity wrapper uses subscription quota."
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "provider": "google",
+      "name": "Gemini 4 Hydrogen",
+      "family": "hydrogen",
+      "tier": "standard",
+      "released": "2026-11-12",
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "api",
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "agy-run.sh task executor"
+      ],
+      "price": {
+        "input": 1.5,
+        "output": 7.5,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://aistudio.google.com/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "context_tokens": null,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 53.53,
+          "score_unit": "%",
+          "cost_per_task": 7.56,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Hydrogen executes tasks for both Antigravity orchestrator presets."
+    },
+    {
+      "id": "gemini-helium",
+      "provider": "google",
+      "name": "Gemini Helium",
+      "family": "helium",
+      "tier": "fast",
+      "released": "2026-11-12",
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "api",
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "agy-run.sh fast"
+      ],
+      "price": {
+        "input": 1.5,
+        "output": 7.5,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://aistudio.google.com/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "context_tokens": null,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 46.97,
+          "score_unit": "%",
+          "cost_per_task": 1.27,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "The Antigravity wrapper selects low for fast and medium for fast --escalate."
+    },
+    {
+      "id": "gemini-pro-orchestrator-neon",
+      "provider": "google",
+      "name": "Gemini Pro Orchestrator (Neon)",
+      "family": "orchestrator",
+      "tier": "composite",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "agy-run.sh task"
+      ],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Antigravity CLI preset with Gemini 4 Neon as planner and Gemini 4 Hydrogen as executor."
+    },
+    {
+      "id": "gemini-pro-orchestrator",
+      "provider": "google",
+      "name": "Gemini Pro Orchestrator (Carbon)",
+      "family": "orchestrator",
+      "tier": "composite",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "google-ai-agy"
+      ],
+      "kit_roles": [
+        "agy-run.sh task --escalate"
+      ],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Antigravity CLI preset with Gemini 4 Carbon as planner and Gemini 4 Hydrogen as executor."
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "provider": "openai",
+      "name": "GPT-6.3 Astra",
+      "family": "astra",
+      "tier": "frontier",
+      "released": "2026-12-11",
+      "first_seen": "2026-12-20",
+      "status": "adopted",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [
+        "codex-run.sh review",
+        "codex-run.sh hardest",
+        "codex-run.sh implement --escalate",
+        "codex-run.sh explore --escalate",
+        "codex-run.sh ingest --escalate",
+        "codex-run.sh prose --escalate",
+        "Codex agent sol-reviewer"
+      ],
+      "price": {
+        "input": 8,
+        "output": 40,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "context_tokens": 272000,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 71.72,
+          "score_unit": "%",
+          "cost_per_task": 5.53,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Resolved by the Codex frontier tier from the live model list. Context and efforts refer to Codex CLI."
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "openai",
+      "name": "GPT-6.2 Sol",
+      "family": "sol",
+      "tier": "standard",
+      "released": "2026-11-17",
+      "first_seen": "2026-12-06",
+      "status": "adopted",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [
+        "codex-run.sh implement",
+        "codex-run.sh explore",
+        "codex-run.sh ingest",
+        "codex-run.sh prose",
+        "Codex agent terra-ingest"
+      ],
+      "price": {
+        "input": 2,
+        "output": 10,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "context_tokens": 500000,
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "low",
+          "score": 36,
+          "score_unit": "index points",
+          "cost_per_task": 0.22,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "medium",
+          "score": 48,
+          "score_unit": "index points",
+          "cost_per_task": 0.47,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "high",
+          "score": 51,
+          "score_unit": "index points",
+          "cost_per_task": 0.65,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1",
+          "date": "2026-12-20",
+          "effort": "max",
+          "score": 54,
+          "score_unit": "index points",
+          "cost_per_task": 1.14,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 58.08,
+          "score_unit": "%",
+          "cost_per_task": 1.13,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Resolved by the Codex standard tier from the live model list. Context and efforts refer to Codex CLI."
+    },
+    {
+      "id": "gpt-6-luna",
+      "provider": "openai",
+      "name": "GPT-6 Luna",
+      "family": "luna",
+      "tier": "fast",
+      "released": "2026-09-22",
+      "first_seen": "2026-09-30",
+      "status": "adopted",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [
+        "codex-run.sh commit",
+        "Codex agent luna-leaf"
+      ],
+      "price": {
+        "input": 0.1,
+        "output": 0.5,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "context_tokens": 272000,
+      "scores": [],
+      "notes": "Resolved by the Codex fast tier from the live model list. Context and efforts refer to Codex CLI."
+    },
+    {
+      "id": "grok-4.7",
+      "provider": "xai",
+      "name": "Grok 4.7",
+      "family": "grok",
+      "tier": "standard",
+      "released": "2026-09-21",
+      "first_seen": "2026-12-04",
+      "status": "adopted",
+      "access": [
+        "api",
+        "supergrok"
+      ],
+      "kit_roles": [
+        "grok-run.sh review",
+        "grok-run.sh prose",
+        "grok-run.sh research",
+        "grok-run.sh task",
+        "grok-run.sh fast"
+      ],
+      "price": {
+        "input": 2,
+        "output": 6,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Below 200,000 input tokens. Long-context rates are $4 / $12.",
+        "source_url": "https://docs.grok.com/developers/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "context_tokens": 500000,
+      "scores": [],
+      "notes": "The Grok Build wrapper resolves the newest plain version and uses SuperGrok quota. The usage report calls this model grok-4.7-build."
+    },
+    {
+      "id": "claude-fable-5-1",
+      "provider": "anthropic",
+      "name": "Claude Fable 5.1",
+      "family": "fable",
+      "tier": "frontier",
+      "released": "2026-09-01",
+      "first_seen": "2026-09-30",
+      "status": "trial",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 10,
+        "output": 50,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previously documented as an optional orchestrator. The kit documents Opus 5.5 as its default."
+    },
+    {
+      "id": "claude-fable-5-2",
+      "provider": "anthropic",
+      "name": "Claude Fable 5.2",
+      "family": "fable",
+      "tier": "frontier",
+      "released": "2026-11-09",
+      "first_seen": "2026-12-20",
+      "status": "candidate",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 8,
+        "output": 40,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": 1000000,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 66.16,
+          "score_unit": "%",
+          "cost_per_task": 14.56,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Observed in the model list and on Terminal-Bench 4.1. No kit class selects it."
+    },
+    {
+      "id": "claude-fable-5",
+      "provider": "anthropic",
+      "name": "Claude Fable 5",
+      "family": "fable",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Earlier Fable release, superseded by Fable 5.1 and 5.2; still offered by the API. No kit class selects it."
+    },
+    {
+      "id": "claude-opus-4-5-20251101",
+      "provider": "anthropic",
+      "name": "Claude Opus 4.5",
+      "family": "opus",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Older generation, still offered by the API. No kit class selects it."
+    },
+    {
+      "id": "claude-opus-4-6",
+      "provider": "anthropic",
+      "name": "Claude Opus 4.6",
+      "family": "opus",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Older generation, still offered by the API. No kit class selects it."
+    },
+    {
+      "id": "claude-opus-4-7",
+      "provider": "anthropic",
+      "name": "Claude Opus 4.7",
+      "family": "opus",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Older generation, still offered by the API. No kit class selects it."
+    },
+    {
+      "id": "claude-opus-4-8",
+      "provider": "anthropic",
+      "name": "Claude Opus 4.8",
+      "family": "opus",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Older generation, still offered by the API. No kit class selects it."
+    },
+    {
+      "id": "claude-sonnet-4-6",
+      "provider": "anthropic",
+      "name": "Claude Sonnet 4.6",
+      "family": "sonnet",
+      "tier": "standard",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Older generation, still offered by the API. No kit class selects it."
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "provider": "openai",
+      "first_seen": "2026-12-20",
+      "status": "candidate",
+      "notes": "Long-context Terra model listed in the Codex catalog. No kit class selects it."
+    },
+    {
+      "id": "claude-opus-5",
+      "provider": "anthropic",
+      "name": "Claude Opus 5",
+      "family": "opus",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 5,
+        "output": 25,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous kit generation. The current class model is Opus 5.5."
+    },
+    {
+      "id": "claude-sonnet-5",
+      "provider": "anthropic",
+      "name": "Claude Sonnet 5",
+      "family": "sonnet",
+      "tier": "standard",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 2,
+        "output": 10,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous kit generation. The current class model is Sonnet 5.5."
+    },
+    {
+      "id": "claude-haiku-4-5-20251001",
+      "provider": "anthropic",
+      "name": "Claude Haiku 4.5",
+      "family": "haiku",
+      "tier": "fast",
+      "released": null,
+      "first_seen": "2026-12-20",
+      "status": "retired",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 1,
+        "output": 5,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous kit generation. The current class model is Haiku 5.5."
+    },
+    {
+      "id": "gemini-4-argon",
+      "provider": "google",
+      "name": "Gemini 4 Argon",
+      "family": "argon",
+      "tier": "standard",
+      "released": null,
+      "first_seen": null,
+      "status": "retired",
+      "access": [
+        "google-ai-agy"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Neon replaced Argon on 2026-11-18. Standalone Argon left consumer Antigravity on 2026-11-30."
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "provider": "google",
+      "name": "Gemini 3.8 Flash",
+      "family": "flash",
+      "tier": "fast",
+      "released": null,
+      "first_seen": null,
+      "status": "retired",
+      "access": [
+        "google-ai-agy"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous fast class model. agy 1.5.24 no longer listed it on 2026-12-06."
+    },
+    {
+      "id": "gemini-pro-orchestrator-argon",
+      "provider": "google",
+      "name": "Gemini Pro Orchestrator (Argon)",
+      "family": "orchestrator",
+      "tier": "composite",
+      "released": null,
+      "first_seen": null,
+      "status": "retired",
+      "access": [
+        "google-ai-agy"
+      ],
+      "kit_roles": [],
+      "price": null,
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Listed in agy 1.5.25. The December snapshot lists the Neon and Carbon presets."
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "provider": "openai",
+      "name": "GPT-6.2 Astra",
+      "family": "astra",
+      "tier": "frontier",
+      "released": "2026-11-17",
+      "first_seen": "2026-12-06",
+      "status": "retired",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 8,
+        "output": 40,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra?site_locale=en",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 65.66,
+          "score_unit": "%",
+          "cost_per_task": 4.69,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Previous Codex frontier generation. Still listed in the December model snapshot."
+    },
+    {
+      "id": "gpt-6-astra",
+      "provider": "openai",
+      "name": "GPT-6 Astra",
+      "family": "astra",
+      "tier": "frontier",
+      "released": "2026-09-03",
+      "first_seen": "2026-09-30",
+      "status": "retired",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 10,
+        "output": 50,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous Codex frontier generation. Still listed in the December model snapshot."
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "provider": "openai",
+      "name": "GPT-6.1 Sol",
+      "family": "sol",
+      "tier": "standard",
+      "released": "2026-09-29",
+      "first_seen": "2026-09-30",
+      "status": "retired",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 2,
+        "output": 10,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-20",
+          "effort": null,
+          "score": 55.56,
+          "score_unit": "%",
+          "cost_per_task": 1.72,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Previous Codex standard generation. Still listed in the December model snapshot."
+    },
+    {
+      "id": "gpt-6-sol",
+      "provider": "openai",
+      "name": "GPT-6 Sol",
+      "family": "sol",
+      "tier": "standard",
+      "released": "2026-09-22",
+      "first_seen": "2026-09-30",
+      "status": "retired",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 2,
+        "output": 10,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous Codex standard generation. Still listed in the December model snapshot."
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "provider": "openai",
+      "name": "GPT-5.6 Luna",
+      "family": "luna",
+      "tier": "fast",
+      "released": null,
+      "first_seen": "2026-09-30",
+      "status": "retired",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 0.2,
+        "output": 1.2,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna?trk=public_post_comment-text",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": null,
+      "scores": [],
+      "notes": "Previous Codex fast generation. Still listed in the December model snapshot."
+    },
+    {
+      "id": "grok-4.6",
+      "provider": "xai",
+      "name": "Grok 4.6",
+      "family": "grok",
+      "tier": "standard",
+      "released": null,
+      "first_seen": "2026-12-04",
+      "status": "retired",
+      "access": [
+        "api",
+        "supergrok"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 2,
+        "output": 6,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Below 200,000 input tokens. Long-context rates are $4 / $12.",
+        "source_url": "https://docs.grok.com/developers/pricing",
+        "checked": "2026-12-20"
+      },
+      "efforts": null,
+      "context_tokens": 500000,
+      "scores": [],
+      "notes": "Previous plain version, listed by Grok Build 1.0.100. The December snapshot lists Grok 4.7."
+    }
+  ]
+}

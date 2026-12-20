@@ -1,0 +1,24 @@
+name: catalog
+
+on:
+  push:
+    paths:
+      - 'models/**'
+      - README.md
+  pull_request:
+    paths:
+      - 'models/**'
+      - README.md
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 models/catalog.py validate
+      - run: python3 models/catalog.py render --check
+      - run: python3 models/catalog.py check-pins
+      - run: python3 -m unittest discover -s models/tests -v
