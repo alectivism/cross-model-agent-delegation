@@ -64,7 +64,7 @@ Astra, the frontier tier, costs 5x Sol's usage per token (Codex credits per 1M t
 
 Options: `--escalate` (one rung up: `commit` to medium effort; `implement`, `explore`, `ingest` and `prose` to the frontier tier at medium; `review` to high; `hardest` to xhigh; never ultra), `--effort low|medium|high|xhigh|max|ultra` (effort only; validated against the model's supported list and stepped down if unsupported), `--model <slug>`, `--priority`, `--verbosity low|medium|high`, `--ctx-mgmt`, `--write`, `--web`, `-C <dir>`, `-o <file>`, `--schema <file>`, `--img <file>`, `--session`, `--resume <id>` (needs `jq`).
 
-`--apps <a,b>` turns on only the read-only tools of the named ChatGPT connectors (every other connector, plugin, computer-use and browser feature stays off, and the run stops with exit 3 if `codex features list` can't confirm that); `--list-apps` shows the connectors your account has.
+`--apps <a,b>` turns on only the read-only tools of the named ChatGPT connectors (every other connector, plugin, computer-use and browser feature stays off, and the run stops with exit 3 if `codex features list` can't confirm that); `--list-apps` lists the connectors in Codex's local cache.
 
 | Option | Maps to | Notes |
 |---|---|---|

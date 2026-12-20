@@ -4,7 +4,7 @@
 # MCP suppression, auth hygiene, and output handling. Never hand-roll flags.
 #
 # Usage:
-#   codex-run.sh <task-class> [options] "<full-context prompt>"
+#   codex-run.sh <task-class> [options] [--] "<full-context prompt>"
 #
 # Models are NOT pinned here. Each class maps to a TIER, and codex-models.sh
 # resolves the tier by model FAMILY against Codex's live catalog
@@ -45,7 +45,8 @@
 #   --web           enable live built-in web search
 #   --apps <a,b>    enable only these ChatGPT connectors and their read-only tools
 #                   match by connector name, namespace or ID (requires jq)
-#   --list-apps     list cached connectors and read-only tool counts (requires jq)
+#   --list-apps     list connectors and read-only tool counts from Codex's local
+#                   cache as of the last Codex session with apps on (requires jq)
 #   -C <dir>        repo/working dir (passed to codex -C)
 #   -o <file>       output file (default: mktemp under $TMPDIR)
 #   --schema <file> JSON Schema file constraining the model's final message
@@ -66,8 +67,11 @@
 #
 # Prints the output file path on the last line as OUT=<path> (after SESSION=<id>
 # when asked). Read that file; NEVER pipe codex stdout through head/tail (silent
-# truncation, 2026-07-14). Exits 0 on success, 1 on run failure, or 2 on usage
-# or setup failure.
+# truncation, 2026-07-14). Exit codes:
+#   0  success
+#   1  Codex run failed
+#   2  usage or local setup error
+#   3  could not confirm Codex is headless
 
 set -euo pipefail
 
@@ -76,7 +80,11 @@ MODELS="$HERE/codex-models.sh"
 
 die() { echo "codex-run: $*" >&2; exit 2; }
 
-die3() { echo "codex-run: HEADLESS CHECK FAILED: $*" >&2; exit 3; }
+die3() {
+  printf 'codex-run: HEADLESS CHECK FAILED: %s\n' "$*" >&2
+  if [ -n "${FEATURE_ERRORS:-}" ]; then printf '%s\n' "$FEATURE_ERRORS" >&2; fi
+  exit 3
+}
 
 # Unset every exported *_KEY / *_TOKEN variable so that an API key in the shell
 # cannot switch Codex from the ChatGPT plan to API billing.
@@ -97,48 +105,64 @@ apps_cache() {
 if [ "${1:-}" = "--list-apps" ]; then
   command -v jq >/dev/null || die "jq is required for --list-apps"
   CACHE="$(apps_cache)" || die "no Codex apps cache under $CODEX_HOME_DIR/cache/codex_apps_tools (run any Codex session with apps on once)"
-  jq -r '.tools | group_by(.connector_id)[] | [ (.[0].tool_namespace | sub("^codex_apps__"; "")), .[0].connector_name, .[0].connector_id, (map(select(.tool.annotations.readOnlyHint == true and .tool.annotations.destructiveHint != true)) | length), length ] | @tsv' "$CACHE" \
+  printf '%s\n' "Connectors from Codex's local cache (as of the last Codex session with apps on)"
+  jq -r '.tools | group_by(.connector_id // "")[] | [ (.[0].tool_namespace // "" | sub("^codex_apps__"; "")), (.[0].connector_name // ""), (.[0].connector_id // ""), (map(select(.tool.annotations.readOnlyHint == true and .tool.annotations.destructiveHint != true)) | length), length ] | @tsv' "$CACHE" \
     | sort -f | awk -F'\t' 'BEGIN { printf "%-28s %-28s %-48s %s\n", "NAME", "CONNECTOR", "ID", "READ-ONLY/ALL" } { printf "%-28s %-28s %-48s %s/%s\n", $1, $2, $3, $4, $5 }'
   exit 0
 fi
 
-[ $# -ge 2 ] || die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [--apps a,b] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] \"<prompt>\""
+usage() {
+  die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [--apps a,b] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] [--] \"<prompt>\""
+}
+[ $# -ge 2 ] || usage
 
 CLASS="$1"; shift
 ESCALATE=0 WRITE=0 WEB=0 APPS="" PRIORITY=0 CTX_MGMT=0 VERBOSITY="" DIR="" OUT="" EFFORT_OVERRIDE="" MODEL_OVERRIDE="" SCHEMA=""
 IMAGES=()
 SESSION=0 RESUME=""
-while [ $# -gt 1 ]; do
+END_OPTIONS=0
+while [ $# -gt 0 ]; do
   case "$1" in
+    --)          END_OPTIONS=1; shift; break ;;
     --escalate)  ESCALATE=1; shift ;;
-    --effort)    EFFORT_OVERRIDE="$2"; shift 2 ;;
-    --model)     MODEL_OVERRIDE="$2"; shift 2 ;;
+    --effort)    [ $# -ge 3 ] || die "--effort needs a value and a prompt"
+                 EFFORT_OVERRIDE="$2"; shift 2 ;;
+    --model)     [ $# -ge 3 ] || die "--model needs a value and a prompt"
+                 MODEL_OVERRIDE="$2"; shift 2 ;;
     --priority)  PRIORITY=1; shift ;;
     --fast-tier) PRIORITY=1
                  echo "codex-run: --fast-tier is now --priority (it selects the PRIORITY SERVICE TIER, not the fast/luna model tier)" >&2
                  shift ;;
-    --verbosity) case "$2" in low|medium|high) VERBOSITY="$2" ;;
+    --verbosity) [ $# -ge 3 ] || die "--verbosity needs a value and a prompt"
+                 case "$2" in low|medium|high) VERBOSITY="$2" ;;
                    *) die "invalid --verbosity: $2 (low|medium|high)" ;; esac
                  shift 2 ;;
     --ctx-mgmt)  CTX_MGMT=1; shift ;;
     --write)     WRITE=1; shift ;;
     --web)       WEB=1; shift ;;
-    --apps)      [[ "$2" =~ ^[A-Za-z0-9_.,\ -]+$ ]] || die "--apps takes comma-separated connector names (got: $2)"
+    --apps)      [ $# -ge 3 ] || die "--apps needs a value and a prompt"
+                 [[ "$2" =~ ^[A-Za-z0-9_.,\ -]+$ ]] || die "--apps takes comma-separated connector names (got: $2)"
+                 [ -n "${2//[ ,]/}" ] || die "--apps got no connector names"
                  APPS="$2"; shift 2 ;;
-    -C)          DIR="$2"; shift 2 ;;
-    -o)          OUT="$2"; shift 2 ;;
-    --schema)    SCHEMA="$2"; shift 2 ;;
-    --img)       [ -f "$2" ] || die "--img file not found: $2"; IMAGES+=("$2"); shift 2 ;;
+    -C)          [ $# -ge 3 ] || die "-C needs a value and a prompt"
+                 DIR="$2"; shift 2 ;;
+    -o)          [ $# -ge 3 ] || die "-o needs a value and a prompt"
+                 OUT="$2"; shift 2 ;;
+    --schema)    [ $# -ge 3 ] || die "--schema needs a value and a prompt"
+                 SCHEMA="$2"; shift 2 ;;
+    --img)       [ $# -ge 3 ] || die "--img needs a value and a prompt"
+                 [ -f "$2" ] || die "--img file not found: $2"; IMAGES+=("$2"); shift 2 ;;
     --session)   SESSION=1; shift ;;
-    --resume)    [ "$#" -ge 3 ] || die "--resume needs a session ID and a prompt"
+    --resume)    [ $# -ge 3 ] || die "--resume needs a value and a prompt"
                  RESUME="$2"
                  [[ "$RESUME" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ]] || die "--resume needs a Codex session UUID"
                  SESSION=1; shift 2 ;;
-    *)           die "unknown option: $1" ;;
+    *)           break ;;
   esac
 done
-PROMPT="$1"
-[ -n "$PROMPT" ] || die "empty prompt"
+PROMPT="${1:-}"
+[ $# -eq 1 ] && [ -n "$PROMPT" ] || usage
+if [ "$END_OPTIONS" = 0 ] && [[ "$PROMPT" == --* ]]; then usage; fi
 if [ "$SESSION" = 1 ]; then
   command -v jq >/dev/null || die "jq is required for --session and --resume"
 fi
@@ -231,70 +255,83 @@ fi
 # route leaves. Verified on sol 2026-07-16.
 # Disable the cmux computer-use MCP injection on both probes and the run.
 export CMUX_COMPUTER_USE_MCP_DISABLED=1
-FEATURES="$(no_keys codex features list 2>/dev/null)" || die3 "could not run codex features list"
-listed() { awk -v f="$1" '$1 == f { found=1 } END { exit !found }' <<<"$FEATURES"; }
-for f in apps plugins; do
-  listed "$f" || die3 "this Codex does not list the '$f' feature"
-done
 HEADLESS=()
-DISABLED=()
+WANT_APPS_STATE=false
 if [ -z "$APPS" ]; then
   HEADLESS+=(--disable apps)
 else
-  [ -n "${APPS//[ ,]/}" ] || die3 "--apps got no connector names"
   HEADLESS+=(--enable apps)
+  WANT_APPS_STATE=true
 fi
-for f in plugins remote_plugin computer_use browser_use browser_use_external in_app_browser browser_annotation_api browser_use_full_cdp_access; do
-  if listed "$f"; then HEADLESS+=(--disable "$f"); DISABLED+=("$f"); fi
-done
+WEB_SEARCH=disabled
 if [ "$WEB" = 1 ]; then
-  HEADLESS+=(-c 'web_search="live"')
-else
-  HEADLESS+=(-c 'web_search="disabled"')
+  WEB_SEARCH=live
 fi
+HEADLESS+=(-c "web_search=\"$WEB_SEARCH\"")
 APP_IDS=""
 if [ -n "$APPS" ]; then
-  command -v jq >/dev/null || die3 "jq is required for --apps"
-  CACHE="$(apps_cache)" || die3 "--apps needs the Codex apps cache ($CODEX_HOME_DIR/cache/codex_apps_tools); none found"
+  command -v jq >/dev/null || die "jq is required for --apps"
+  CACHE="$(apps_cache)" || die "--apps needs the Codex apps cache ($CODEX_HOME_DIR/cache/codex_apps_tools); none found"
   # Everything off unless named; destructive and open-world tools off by default.
   HEADLESS+=(-c 'apps._default.enabled=false' -c 'apps._default.destructive_enabled=false' -c 'apps._default.open_world_enabled=false')
   IFS=',' read -r -a WANT_APPS <<<"$APPS"
   for want in "${WANT_APPS[@]}"; do
     want="$(printf '%s' "$want" | tr -d ' ')"; [ -n "$want" ] || continue
-    key="$(printf '%s' "$want" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
-    ids="$(jq -r --arg w "$want" --arg k "$key" '[.tools[] | select(.connector_id == $w
-        or ((.tool_namespace | sub("^codex_apps__"; "") | ascii_downcase | gsub("[^a-z0-9]"; "")) == $k)
-        or ((.connector_name | ascii_downcase | gsub("[^a-z0-9]"; "")) == $k)) | .connector_id] | unique | .[]' "$CACHE")" || die3 "--apps: could not read the apps cache $CACHE"
-    [ -n "$ids" ] || die3 "--apps: no connector matches '$want' (see codex-run.sh --list-apps)"
-    [ "$(printf '%s\n' "$ids" | wc -l | tr -d ' ')" = 1 ] || die3 "--apps: '$want' matches more than one connector: $(echo $ids)"
+    key="$(printf '%s' "$want" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cd 'a-z0-9')"
+    [ -n "$key" ] || die "--apps: invalid connector name '$want'"
+    ids="$(jq -r --arg w "$want" --arg k "$key" '[.tools[] | (.connector_id // "") as $id
+        | select($id != "" and ($id == $w
+          or (((.tool_namespace // "") | sub("^codex_apps__"; "") | ascii_downcase | gsub("[^a-z0-9]"; "")) == $k)
+          or (((.connector_name // "") | ascii_downcase | gsub("[^a-z0-9]"; "")) == $k))) | $id] | unique | .[]' "$CACHE")" || die "--apps: could not read the apps cache $CACHE"
+    [ -n "$ids" ] || die "--apps: no connector matches '$want' (see codex-run.sh --list-apps)"
+    [[ "$ids" != *$'\n'* ]] || die "--apps: '$want' matches more than one connector: ${ids//$'\n'/ }"
     id="$ids"
-    [[ "$id" =~ ^(connector|asdk_app)_[A-Za-z0-9_]+$ ]] || die3 "--apps: unexpected connector id '$id'"
+    [[ "$id" =~ ^(connector|asdk_app)_[A-Za-z0-9_]+$ ]] || die "--apps: unexpected connector id '$id'"
     # Read-only: the app is on, its tools default to off, and only tools the
     # connector annotates readOnlyHint=true are switched back on.
     HEADLESS+=(-c "apps.$id.enabled=true" -c "apps.$id.default_tools_enabled=false"
                -c "apps.$id.destructive_enabled=false" -c "apps.$id.open_world_enabled=true")
-    TOOLS_RO="$(jq -r --arg id "$id" '.tools[] | select(.connector_id == $id and .tool.annotations.readOnlyHint == true and .tool.annotations.destructiveHint != true) | .tool.name | sub("^[^.]*\\."; "")' "$CACHE")" \
-      || die3 "--apps: could not read $want's tools from $CACHE"
+    TOOLS_RO="$(jq -r --arg id "$id" '.tools[] | select((.connector_id // "") == $id and .tool.annotations.readOnlyHint == true and .tool.annotations.destructiveHint != true) | (.tool.name // "") | sub("^[^.]*\\."; "")' "$CACHE")" \
+      || die "--apps: could not read $want's tools from $CACHE"
     n=0
     while IFS= read -r tool; do
-      [[ "$tool" =~ ^[A-Za-z0-9_]+$ ]] || continue
-      HEADLESS+=(-c "apps.$id.tools.$tool.enabled=true"); n=$((n + 1))
+      [[ "$tool" =~ ^[A-Za-z0-9_-]+$ ]] || continue
+      HEADLESS+=(-c "apps.$id.tools.\"$tool\".enabled=true"); n=$((n + 1))
     done <<<"$TOOLS_RO"
-    [ "$n" -gt 0 ] || die3 "--apps: '$want' has no read-only tools, so nothing would be turned on"
+    [ "$n" -gt 0 ] || die "--apps: '$want' has no read-only tools, so nothing would be turned on"
     APP_IDS="${APP_IDS:+$APP_IDS,}$want=$id($n read-only tools)"
   done
 fi
 # features list accepts the shared overrides. exec also uses --strict-config
 # and --ignore-user-config, which are specific to the execution command.
-EFFECTIVE="$(no_keys codex features list "${HEADLESS[@]}" 2>&1)" || die3 "Codex rejected the headless flags: $EFFECTIVE"
-state() { awk -v f="$1" '$1 == f { print $NF }' <<<"$EFFECTIVE"; }
-WANT_APPS_STATE=false
-[ -n "$APPS" ] && WANT_APPS_STATE=true
+probe_features() {
+  local errors status=0
+  errors="$(mktemp "${TMPDIR:-/tmp}/codex-features.XXXXXX")" || die3 "could not allocate feature probe output"
+  FEATURES="$(no_keys codex features list "$@" 2>"$errors")" || status=$?
+  FEATURE_ERRORS="$(<"$errors")"
+  rm -f -- "$errors"
+  return "$status"
+}
+probe_features || die3 "could not run codex features list"
+for f in apps plugins; do
+  awk -v f="$f" '$1 == f { found=1 } END { exit !found }' <<<"$FEATURES" \
+    || die3 "this Codex does not list the '$f' feature"
+done
+DISABLED=()
+while IFS= read -r f; do
+  HEADLESS+=(--disable "$f")
+  DISABLED+=("$f")
+done < <(awk '$1 ~ /(plugin|computer|browser)/ { print $1 }' <<<"$FEATURES")
+probe_features "${HEADLESS[@]}" || die3 "Codex rejected the headless flags"
+state() { awk -v f="$1" '$1 == f { print $NF }' <<<"$FEATURES"; }
 [ "$(state apps)" = "$WANT_APPS_STATE" ] || die3 "apps feature reads '$(state apps)', expected $WANT_APPS_STATE"
 for f in "${DISABLED[@]}"; do
   [ "$(state "$f")" = false ] || die3 "$f feature reads '$(state "$f")', expected false"
 done
-echo "codex-run: headless check passed (apps=$WANT_APPS_STATE, plugin and computer/browser features off)" >&2
+while IFS= read -r f; do
+  die3 "$f feature reads 'true', expected false"
+done < <(awk '$1 ~ /(plugin|computer|browser)/ && $NF == "true" { print $1 }' <<<"$FEATURES")
+echo "codex-run: headless check passed (apps=$WANT_APPS_STATE, confirmed off: ${DISABLED[*]}; web search $WEB_SEARCH by config)" >&2
 
 if [ -z "$OUT" ]; then
   OUT="$(mktemp "${TMPDIR:-/tmp}/codex-run.XXXXXX")" && [ -n "$OUT" ] || die "could not allocate OUT"
