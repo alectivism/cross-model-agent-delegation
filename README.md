@@ -346,13 +346,16 @@ for-codex/                       install this half into ~/.codex
   agents/                          Codex fan-out roles: luna-leaf (fast tier), terra-ingest (standard tier), sol-reviewer (frontier tier); names are historical, the `# codex-tier:` tag decides
 docs/org-instructions-cowork.md  org instruction for Teams/Enterprise admins
 docs/claude-md-snippet.md        routing rules for your CLAUDE.md (always-in-context layer)
+docs/claude-md-rules.md          general working rules for CLAUDE.md: replies, decisions, writing, verification, safety
+docs/agents-md-rules.md          the same rules worded for Codex's AGENTS.md
+docs/gemini-md-rules.md          the same rules worded for Antigravity's GEMINI.md
 ```
 
 The folder says which host. In Claude Code you install `cross-model-delegation`, which reaches three other families (Codex, Gemini and Grok); in Codex you install `delegate-to-claude`, which reaches Claude, and also Gemini and Grok when the Claude Code half is installed beside it (its wrappers run from Codex too).
 
 ## Layered enforcement model
 
-1. **Rules (CLAUDE.md)** — always in context; holds the routing policy. See `docs/claude-md-snippet.md`.
+1. **Rules (CLAUDE.md)** — always in context; holds the routing policy. See `docs/claude-md-snippet.md`, and `docs/claude-md-rules.md` (plus AGENTS.md and GEMINI.md versions) for the general rules: how replies read, when to ask, banned words, verification and destructive commands. Those three files are generated from one tagged source, so the wording matches across Claude Code, Codex and Antigravity.
 2. **Skill** — loaded on demand; holds the long-form detail and the scripts.
 3. **Definitions** — agent frontmatter and TOML roles pin model/effort mechanically.
 4. **Hook** — blocks the bypass path entirely.
