@@ -42,7 +42,10 @@
 #                   Unrelated to the `fast` MODEL tier (luna). Off by default.
 #                   Default is service_tier="default" to conserve quota.
 #   --write         force workspace-write sandbox
-#   --web           enable built-in web search (stays MCP-free)
+#   --web           enable live built-in web search
+#   --apps <a,b>    enable only these ChatGPT connectors and their read-only tools
+#                   match by connector name, namespace or ID (requires jq)
+#   --list-apps     list cached connectors and read-only tool counts (requires jq)
 #   -C <dir>        repo/working dir (passed to codex -C)
 #   -o <file>       output file (default: mktemp under $TMPDIR)
 #   --schema <file> JSON Schema file constraining the model's final message
@@ -53,6 +56,13 @@
 #   --session       print SESSION=<uuid> so a follow-up can continue this conversation
 #   --resume <id>   continue that Codex conversation (codex exec resume); prints
 #                   SESSION again. Keep the class and -C of the first call. Needs jq.
+#
+# Headless by default (verified 2026-12-13 on codex-cli 0.177.4).
+# --ignore-user-config drops configured MCP servers and plugins, but apps,
+# bundled plugin servers, computer/browser use and web search need explicit
+# disables. --web and --apps opt in to web search and named connectors only.
+# If codex features list cannot confirm the requested feature states, exit 3
+# before sending the prompt.
 #
 # Prints the output file path on the last line as OUT=<path> (after SESSION=<id>
 # when asked). Read that file; NEVER pipe codex stdout through head/tail (silent
@@ -66,10 +76,36 @@ MODELS="$HERE/codex-models.sh"
 
 die() { echo "codex-run: $*" >&2; exit 2; }
 
-[ $# -ge 2 ] || die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] \"<prompt>\""
+die3() { echo "codex-run: HEADLESS CHECK FAILED: $*" >&2; exit 3; }
+
+# Unset every exported *_KEY / *_TOKEN variable so that an API key in the shell
+# cannot switch Codex from the ChatGPT plan to API billing.
+no_keys() {
+  ( for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
+    exec "$@" ) </dev/null
+}
+
+CODEX_HOME_DIR="${CODEX_HOME:-$HOME/.codex}"
+# Newest Codex apps tool cache: one entry per connector tool, with annotations.
+apps_cache() {
+  local f
+  while IFS= read -r f; do
+    jq -e '(.tools | length) > 0' "$f" >/dev/null 2>&1 && { echo "$f"; return 0; }
+  done < <(ls -t "$CODEX_HOME_DIR"/cache/codex_apps_tools/*.json 2>/dev/null)
+  return 1
+}
+if [ "${1:-}" = "--list-apps" ]; then
+  command -v jq >/dev/null || die "jq is required for --list-apps"
+  CACHE="$(apps_cache)" || die "no Codex apps cache under $CODEX_HOME_DIR/cache/codex_apps_tools (run any Codex session with apps on once)"
+  jq -r '.tools | group_by(.connector_id)[] | [ (.[0].tool_namespace | sub("^codex_apps__"; "")), .[0].connector_name, .[0].connector_id, (map(select(.tool.annotations.readOnlyHint == true and .tool.annotations.destructiveHint != true)) | length), length ] | @tsv' "$CACHE" \
+    | sort -f | awk -F'\t' 'BEGIN { printf "%-28s %-28s %-48s %s\n", "NAME", "CONNECTOR", "ID", "READ-ONLY/ALL" } { printf "%-28s %-28s %-48s %s/%s\n", $1, $2, $3, $4, $5 }'
+  exit 0
+fi
+
+[ $# -ge 2 ] || die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [--apps a,b] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] \"<prompt>\""
 
 CLASS="$1"; shift
-ESCALATE=0 WRITE=0 WEB=0 PRIORITY=0 CTX_MGMT=0 VERBOSITY="" DIR="" OUT="" EFFORT_OVERRIDE="" MODEL_OVERRIDE="" SCHEMA=""
+ESCALATE=0 WRITE=0 WEB=0 APPS="" PRIORITY=0 CTX_MGMT=0 VERBOSITY="" DIR="" OUT="" EFFORT_OVERRIDE="" MODEL_OVERRIDE="" SCHEMA=""
 IMAGES=()
 SESSION=0 RESUME=""
 while [ $# -gt 1 ]; do
@@ -87,6 +123,8 @@ while [ $# -gt 1 ]; do
     --ctx-mgmt)  CTX_MGMT=1; shift ;;
     --write)     WRITE=1; shift ;;
     --web)       WEB=1; shift ;;
+    --apps)      [[ "$2" =~ ^[A-Za-z0-9_.,\ -]+$ ]] || die "--apps takes comma-separated connector names (got: $2)"
+                 APPS="$2"; shift 2 ;;
     -C)          DIR="$2"; shift 2 ;;
     -o)          OUT="$2"; shift 2 ;;
     --schema)    SCHEMA="$2"; shift 2 ;;
@@ -162,9 +200,6 @@ if [ -n "${SUPPORTED// /}" ] && [[ "$SUPPORTED" != *" $EFFORT "* ]]; then
 fi
 
 [ "$WRITE" = 1 ] && SANDBOX="workspace-write"
-if [ -z "$OUT" ]; then
-  OUT="$(mktemp "${TMPDIR:-/tmp}/codex-run.XXXXXX")" && [ -n "$OUT" ] || die "could not allocate OUT"
-fi
 SERVICE_TIER="default"
 if [ "$PRIORITY" = 1 ]; then
   SERVICE_TIER="priority"
@@ -182,8 +217,9 @@ fi
 # but nothing would have told us either. Keep --strict-config: a key that gets
 # renamed upstream should fail loudly, not quietly un-pin effort or service_tier.
 #
-# --ignore-user-config is the real MCP/plugin kill switch. -c 'mcp_servers={}'
-# is a no-op: TOML table overrides MERGE, verified via `codex mcp list` 2026-07-15.
+# --ignore-user-config drops user-configured MCP servers and plugins.
+# -c 'mcp_servers={}' is a no-op: TOML table overrides MERGE, verified via
+# `codex mcp list` 2026-07-15.
 # Auth still resolves via CODEX_HOME. Everything config.toml provided (model,
 # effort, sandbox, service_tier) is re-pinned explicitly below. service_tier
 # matters: the catalog marks every model default_service_tier="priority"
@@ -193,6 +229,76 @@ fi
 # multi_agent_version) get "collab" spawn tools that HIDE model/reasoning_effort
 # by default (openai/codex#31814); these restore them so an orchestrator can
 # route leaves. Verified on sol 2026-07-16.
+# Disable the cmux computer-use MCP injection on both probes and the run.
+export CMUX_COMPUTER_USE_MCP_DISABLED=1
+FEATURES="$(no_keys codex features list 2>/dev/null)" || die3 "could not run codex features list"
+listed() { awk -v f="$1" '$1 == f { found=1 } END { exit !found }' <<<"$FEATURES"; }
+for f in apps plugins; do
+  listed "$f" || die3 "this Codex does not list the '$f' feature"
+done
+HEADLESS=()
+DISABLED=()
+if [ -z "$APPS" ]; then
+  HEADLESS+=(--disable apps)
+else
+  [ -n "${APPS//[ ,]/}" ] || die3 "--apps got no connector names"
+  HEADLESS+=(--enable apps)
+fi
+for f in plugins remote_plugin computer_use browser_use browser_use_external in_app_browser browser_annotation_api browser_use_full_cdp_access; do
+  if listed "$f"; then HEADLESS+=(--disable "$f"); DISABLED+=("$f"); fi
+done
+if [ "$WEB" = 1 ]; then
+  HEADLESS+=(-c 'web_search="live"')
+else
+  HEADLESS+=(-c 'web_search="disabled"')
+fi
+APP_IDS=""
+if [ -n "$APPS" ]; then
+  command -v jq >/dev/null || die3 "jq is required for --apps"
+  CACHE="$(apps_cache)" || die3 "--apps needs the Codex apps cache ($CODEX_HOME_DIR/cache/codex_apps_tools); none found"
+  # Everything off unless named; destructive and open-world tools off by default.
+  HEADLESS+=(-c 'apps._default.enabled=false' -c 'apps._default.destructive_enabled=false' -c 'apps._default.open_world_enabled=false')
+  IFS=',' read -r -a WANT_APPS <<<"$APPS"
+  for want in "${WANT_APPS[@]}"; do
+    want="$(printf '%s' "$want" | tr -d ' ')"; [ -n "$want" ] || continue
+    key="$(printf '%s' "$want" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
+    ids="$(jq -r --arg w "$want" --arg k "$key" '[.tools[] | select(.connector_id == $w
+        or ((.tool_namespace | sub("^codex_apps__"; "") | ascii_downcase | gsub("[^a-z0-9]"; "")) == $k)
+        or ((.connector_name | ascii_downcase | gsub("[^a-z0-9]"; "")) == $k)) | .connector_id] | unique | .[]' "$CACHE")" || die3 "--apps: could not read the apps cache $CACHE"
+    [ -n "$ids" ] || die3 "--apps: no connector matches '$want' (see codex-run.sh --list-apps)"
+    [ "$(printf '%s\n' "$ids" | wc -l | tr -d ' ')" = 1 ] || die3 "--apps: '$want' matches more than one connector: $(echo $ids)"
+    id="$ids"
+    [[ "$id" =~ ^(connector|asdk_app)_[A-Za-z0-9_]+$ ]] || die3 "--apps: unexpected connector id '$id'"
+    # Read-only: the app is on, its tools default to off, and only tools the
+    # connector annotates readOnlyHint=true are switched back on.
+    HEADLESS+=(-c "apps.$id.enabled=true" -c "apps.$id.default_tools_enabled=false"
+               -c "apps.$id.destructive_enabled=false" -c "apps.$id.open_world_enabled=true")
+    TOOLS_RO="$(jq -r --arg id "$id" '.tools[] | select(.connector_id == $id and .tool.annotations.readOnlyHint == true and .tool.annotations.destructiveHint != true) | .tool.name | sub("^[^.]*\\."; "")' "$CACHE")" \
+      || die3 "--apps: could not read $want's tools from $CACHE"
+    n=0
+    while IFS= read -r tool; do
+      [[ "$tool" =~ ^[A-Za-z0-9_]+$ ]] || continue
+      HEADLESS+=(-c "apps.$id.tools.$tool.enabled=true"); n=$((n + 1))
+    done <<<"$TOOLS_RO"
+    [ "$n" -gt 0 ] || die3 "--apps: '$want' has no read-only tools, so nothing would be turned on"
+    APP_IDS="${APP_IDS:+$APP_IDS,}$want=$id($n read-only tools)"
+  done
+fi
+# features list accepts the shared overrides. exec also uses --strict-config
+# and --ignore-user-config, which are specific to the execution command.
+EFFECTIVE="$(no_keys codex features list "${HEADLESS[@]}" 2>&1)" || die3 "Codex rejected the headless flags: $EFFECTIVE"
+state() { awk -v f="$1" '$1 == f { print $NF }' <<<"$EFFECTIVE"; }
+WANT_APPS_STATE=false
+[ -n "$APPS" ] && WANT_APPS_STATE=true
+[ "$(state apps)" = "$WANT_APPS_STATE" ] || die3 "apps feature reads '$(state apps)', expected $WANT_APPS_STATE"
+for f in "${DISABLED[@]}"; do
+  [ "$(state "$f")" = false ] || die3 "$f feature reads '$(state "$f")', expected false"
+done
+echo "codex-run: headless check passed (apps=$WANT_APPS_STATE, plugin and computer/browser features off)" >&2
+
+if [ -z "$OUT" ]; then
+  OUT="$(mktemp "${TMPDIR:-/tmp}/codex-run.XXXXXX")" && [ -n "$OUT" ] || die "could not allocate OUT"
+fi
 ARGS=(exec --ignore-user-config --strict-config -m "$MODEL"
   -c "model_reasoning_effort=\"$EFFORT\""
   -c "service_tier=\"$SERVICE_TIER\""
@@ -200,7 +306,7 @@ ARGS=(exec --ignore-user-config --strict-config -m "$MODEL"
   -c 'features.multi_agent_v2.tool_namespace="agents"'
   -s "$SANDBOX"
   -o "$OUT")
-[ "$WEB" = 1 ] && ARGS+=(-c 'tools.web_search=true')
+ARGS+=("${HEADLESS[@]}")
 [ -n "$VERBOSITY" ] && ARGS+=(-c "model_verbosity=\"$VERBOSITY\"")
 # Experimental: keeps notes + searchable history instead of squeezing everything
 # into one summary at each compaction. Worth it on long ingest/hardest runs where
@@ -225,7 +331,7 @@ fi
 [ "$SESSION" = 1 ] && ARGS+=(--json)
 [ -n "$RESUME" ] && ARGS+=(resume "$RESUME")
 
-echo "codex-run: class=$CLASS model=$MODEL ($SOURCE) effort=$EFFORT service_tier=$SERVICE_TIER sandbox=$SANDBOX web=$WEB images=${#IMAGES[@]}" >&2
+echo "codex-run: class=$CLASS model=$MODEL ($SOURCE) effort=$EFFORT service_tier=$SERVICE_TIER sandbox=$SANDBOX web=$WEB apps=${APP_IDS:-none} images=${#IMAGES[@]}" >&2
 # </dev/null: with piped/absent stdin codex appends a <stdin> block and can hang
 # OUT= must ALWAYS be the last line, even if something below fails. This script
 # runs under `set -euo pipefail`, so any stray non-zero status after the codex
@@ -240,13 +346,7 @@ finish() {
 }
 trap finish EXIT
 
-# Unset every exported *_KEY / *_TOKEN variable for this call: an API key in the
-# shell would switch codex from the ChatGPT plan to per-token API billing. Codex
-# reads its own login from CODEX_HOME, so it needs none of them.
-run_codex() {
-  ( for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
-    exec codex "${ARGS[@]}" -- "$PROMPT" ) </dev/null
-}
+run_codex() { no_keys codex "${ARGS[@]}" -- "$PROMPT"; }
 STATUS=0
 if [ "$SESSION" = 1 ]; then
   EVENTS="$(mktemp "${TMPDIR:-/tmp}/codex-events.XXXXXX")" && [ -n "$EVENTS" ] || die "could not allocate Codex event file"

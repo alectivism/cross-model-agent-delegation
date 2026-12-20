@@ -64,6 +64,8 @@ Astra, the frontier tier, costs 5x Sol's usage per token (Codex credits per 1M t
 
 Options: `--escalate` (one rung up: `commit` to medium effort; `implement`, `explore`, `ingest` and `prose` to the frontier tier at medium; `review` to high; `hardest` to xhigh; never ultra), `--effort low|medium|high|xhigh|max|ultra` (effort only; validated against the model's supported list and stepped down if unsupported), `--model <slug>`, `--priority`, `--verbosity low|medium|high`, `--ctx-mgmt`, `--write`, `--web`, `-C <dir>`, `-o <file>`, `--schema <file>`, `--img <file>`, `--session`, `--resume <id>` (needs `jq`).
 
+`--apps <a,b>` turns on only the read-only tools of the named ChatGPT connectors (every other connector, plugin, computer-use and browser feature stays off, and the run stops with exit 3 if `codex features list` can't confirm that); `--list-apps` shows the connectors your account has.
+
 | Option | Maps to | Notes |
 |---|---|---|
 | `--priority` (was `--fast-tier`) | `service_tier="priority"` | "Fast" service tier: 2x included subscription usage on GPT-6.2 Astra and Sol, 2.5x on older models, 2x on purchased credits ([Codex pricing](https://learn.chatgpt.com/docs/pricing#speed-multipliers), 2026-12-06). OpenAI documents about 1.5x speed on GPT-6.2 Astra ([Codex speed](https://learn.chatgpt.com/docs/agent-configuration/speed)). Unrelated to the `fast` model tier. Default is `service_tier="default"`; the catalog marks every model `default_service_tier: priority`, which `--ignore-user-config` would otherwise let through. |

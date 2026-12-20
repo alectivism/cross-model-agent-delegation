@@ -193,6 +193,8 @@ On the Codex side, models are **resolved, not pinned**. `codex-models.sh` reads 
 
 `codex-run.sh` also bakes in `--ignore-user-config` (drops ~20 MCP servers and ~50 plugins that otherwise cold-start for minutes), an explicit sandbox, unsetting every exported `*_KEY` and `*_TOKEN` variable (so a key in your shell can't override your ChatGPT login; a Codex login made with `codex login --with-api-key` still bills that key), output to a file instead of stdout, `</dev/null` (background hang fix), and the [#31814](https://github.com/openai/codex/issues/31814) feature flags so a v2-parent orchestrator can actually route cheaper leaves.
 
+`--ignore-user-config` alone does not make Codex headless: on codex-cli 0.177.4 (2026-12-13) ChatGPT connectors (over 1,800 tools), bundled plugin servers, computer use and web search still loaded. The wrapper turns those features off, then reads `codex features list` and exits 3 before sending the prompt if it can't confirm they are off. `--web` turns web search back on; `--apps gmail,slack` turns on only the read-only tools of the connectors you name, and `--list-apps` shows which connectors your account has.
+
 `claude-run.sh` bakes in `--strict-mcp-config` and `--disable-slash-commands`, full model IDs rather than aliases, a read-only tool allowlist with no shell, the prompt on stdin, `env -u ANTHROPIC_API_KEY`, and a worker-framing system prompt so the reply comes back as an answer rather than an offer of next steps.
 
 ### Gemini through the Antigravity CLI
