@@ -56,12 +56,13 @@ jobs:
           fi
           prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
           plugins=$(jq -r '[.plugins[] | "\(.name) \(.version)"] | join(", ")' .claude-plugin/marketplace.json)
+          release_paths=(for-claude-code/ for-codex/ .claude-plugin/ .agents/)
           {
             echo "**Commits:**"
             if [ -n "$prev" ]; then
-              git log --first-parent --reverse --format='- %s' "$prev..HEAD"
+              git log --first-parent --reverse --format='- %s' "$prev..HEAD" -- "${release_paths[@]}"
             else
-              git log --first-parent --reverse --format='- %s'
+              git log --first-parent --reverse --format='- %s' -- "${release_paths[@]}"
             fi
             echo
             echo "Plugin versions: $plugins."

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Public model catalog",
+  "description": "Runtime validation is implemented in catalog.py, including uniqueness by model ID.",
+  "type": "object",
+  "required": ["schema_version", "updated", "models"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "updated": {"$ref": "#/$defs/date"},
+    "models": {"type": "array", "items": {"$ref": "#/$defs/model"}}
+  },
+  "$defs": {
+    "date": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "optional_date": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+    "text": {"type": "string", "pattern": "\\S"},
+    "text_list": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "optional_text": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+    "url": {"type": "string", "format": "uri", "pattern": "^https?://[^\\s/]+"},
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "output", "currency", "per", "notes", "source_url", "checked"],
+      "properties": {
+        "input": {"type": "number", "minimum": 0},
+        "output": {"type": "number", "minimum": 0},
+        "currency": {"const": "USD"},
+        "per": {"const": "1M tokens"},
+        "notes": {"type": "string"},
+        "source_url": {"$ref": "#/$defs/url"},
+        "checked": {"$ref": "#/$defs/date"}
+      }
+    },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["benchmark", "version", "date", "effort", "score", "score_unit",
+                   "cost_per_task", "harness", "source_url"],
+      "properties": {
+        "benchmark": {"$ref": "#/$defs/text"},
+        "version": {"$ref": "#/$defs/text"},
+        "date": {"$ref": "#/$defs/date"},
+        "effort": {"$ref": "#/$defs/optional_text"},
+        "score": {"type": "number", "minimum": 0},
+        "score_unit": {"$ref": "#/$defs/text"},
+        "cost_per_task": {"type": ["number", "null"], "minimum": 0},
+        "cost_unit": {"$ref": "#/$defs/optional_text"},
+        "harness": {"$ref": "#/$defs/optional_text"},
+        "source_url": {"$ref": "#/$defs/url"}
+      },
+      "if": {"properties": {"cost_per_task": {"type": "number"}}},
+      "then": {"required": ["cost_unit"], "properties": {"cost_unit": {"$ref": "#/$defs/text"}}}
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "provider", "first_seen", "status"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+([-.][a-z0-9]+)*$"},
+        "provider": {"enum": ["anthropic", "openai", "google", "xai", "other"]},
+        "name": {"$ref": "#/$defs/text"},
+        "family": {"$ref": "#/$defs/text"},
+        "tier": {"$ref": "#/$defs/text"},
+        "released": {"$ref": "#/$defs/optional_date"},
+        "first_seen": {"$ref": "#/$defs/optional_date", "description": "The date this catalog (or the model-watch job feeding it) first recorded the ID, not the release date."},
+        "status": {"enum": ["candidate", "trial", "adopted", "retired"]},
+        "access": {
+          "type": "array",
+          "items": {"enum": ["api", "claude-subscription", "chatgpt-codex", "google-ai-agy", "supergrok"]}
+        },
+        "kit_roles": {"$ref": "#/$defs/text_list"},
+        "price": {"anyOf": [{"$ref": "#/$defs/price"}, {"type": "null"}]},
+        "efforts": {"anyOf": [{"$ref": "#/$defs/text_list"}, {"type": "null"}]},
+        "context_tokens": {"type": ["integer", "null"], "minimum": 1},
+        "scores": {"type": "array", "items": {"$ref": "#/$defs/score"}},
+        "notes": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "adopted"}}},
+          "then": {"properties": {"kit_roles": {"minItems": 1}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "candidate"}}},
+          "else": {
+            "required": ["name", "family", "tier", "released", "access", "kit_roles",
+                         "price", "efforts", "context_tokens", "scores", "notes"]
+          }
+        }
+      ]
+    }
+  }
+}
