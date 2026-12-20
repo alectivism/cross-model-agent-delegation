@@ -43,6 +43,24 @@ Closing paragraph.
 """
 
 
+class FormattingTests(unittest.TestCase):
+    def test_money_preserves_precision(self):
+        cases = [(0, "$0"), (4.0, "$4"), (1234567, "$1234567"), (0.01, "$0.01"),
+                 (1.5, "$1.50"), (0.075, "$0.075"), (0.002, "$0.002"),
+                 (2e-7, "$0.0000002")]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertEqual(catalog.money(value), expected)
+
+    def test_model_token_matches_shell_default(self):
+        self.assertEqual(catalog.MODEL_TOKEN.findall('MODEL="${MODEL:-grok-4.7}"'), ["grok-4.7"])
+
+    def test_model_token_does_not_match_inside_longer_slugs(self):
+        for slug in ("xgrok-4.7", "foo-grok-4.7", "foo.grok-4.7", "foo/grok-4.7"):
+            with self.subTest(slug=slug):
+                self.assertEqual(catalog.MODEL_TOKEN.findall(slug), [])
+
+
 class ValidationTests(unittest.TestCase):
     def test_full_model_and_candidate_stub_are_valid(self):
         self.assertEqual(catalog.validate(DATA), [])

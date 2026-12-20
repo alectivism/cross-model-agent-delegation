@@ -12,7 +12,7 @@
     },
     {
       "name": "delegate-to-claude",
-      "description": "Install in Codex. Routes worker tasks out to the Claude Code CLI (Haiku 4.5, Sonnet 5.5, Opus 5.5).",
+      "description": "Install in Codex. Routes worker tasks out to the Claude Code CLI (Haiku 5.5, Sonnet 5.5, Opus 5.5).",
       "version": "2.0.0",
       "source": "./for-codex",
       "author": { "name": "Alec Foster", "url": "https://www.alecfoster.com" }

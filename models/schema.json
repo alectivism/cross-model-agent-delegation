@@ -62,7 +62,7 @@
         "family": {"$ref": "#/$defs/text"},
         "tier": {"$ref": "#/$defs/text"},
         "released": {"$ref": "#/$defs/optional_date"},
-        "first_seen": {"$ref": "#/$defs/optional_date"},
+        "first_seen": {"$ref": "#/$defs/optional_date", "description": "The date this catalog (or the model-watch job feeding it) first recorded the ID, not the release date."},
         "status": {"enum": ["candidate", "trial", "adopted", "retired"]},
         "access": {
           "type": "array",

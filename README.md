@@ -4,7 +4,7 @@ Delegation between [Claude Code](https://code.claude.com) and the [OpenAI Codex 
 
 This is the setup I run daily as Chief Agent Officer at the Marketing + Media Alliance, extracted and stripped of anything organization-specific. Every claim below was verified against a named CLI version on a stated date, and the failure modes in the "what this cost to get right" sections are ones that actually bit.
 
-- **Claude Code → Codex:** An Opus 5.5 or Fable 5.1 orchestrator keeps planning and synthesis; research, review, retrieval, and bulk edits go to Sonnet 5.5/Haiku 5.5 subagents or to Codex workers on GPT-6.1 Sol (everyday work), GPT-6 Astra (review and the hardest calls), or GPT-6 Luna (mechanical work). Codex models are resolved from the live catalog at call time, not pinned.
+- **Claude Code → Codex:** An Opus 5.5 orchestrator keeps planning and synthesis; research, review, retrieval, and bulk edits go to Sonnet 5.5/Haiku 5.5 subagents or to Codex workers on GPT-6.2 Sol (everyday work), GPT-6.3 Astra (review and the hardest calls), or GPT-6 Luna (mechanical work). Codex models are resolved from the live catalog at call time, not pinned.
 - **Codex → Claude Code:** A Codex session sends the same shapes of work the other way, to Haiku 5.5, Sonnet 5.5, and Opus 5.5 workers.
 - **Claude Code → Gemini:** writing-heavy work (drafts, rewrites, a third-family read on prose), folder investigations and images go to Gemini 4 Neon and Gemini Helium through the Antigravity CLI on a Google AI Pro or Ultra subscription, and the hardest reasoning can go to Gemini 4 Carbon. See [Gemini through the Antigravity CLI](#gemini-through-the-antigravity-cli).
 - **Claude Code → Grok:** a fourth-family opinion or approval vote, and live web and X research, go to Grok through the Grok Build CLI on a SuperGrok subscription. Every run is read-only. See [Grok through the Grok Build CLI](#grok-through-the-grok-build-cli).
@@ -37,15 +37,15 @@ Generated from models/catalog.json on 2026-12-20.
 | anthropic | Claude Haiku 5.5 (`claude-haiku-5-5`) | adopted | claude-run.sh commit, claude-run.sh ingest | [$0.10 / $0.50](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Up to 100,000 input tokens. Above that threshold, rates are $0.50 / $2.50. | 2026-10-07 |
 | google | Gemini 4 Neon (`gemini-4-neon`) | adopted | agy-run.sh prose, agy-run.sh review, agy-run.sh image, agy-run.sh task planner | [$3 / $15](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-18 |
 | google | Gemini 4 Carbon (`gemini-4-carbon`) | adopted | agy-run.sh hardest, agy-run.sh review --escalate, agy-run.sh image --escalate, agy-run.sh task planner --escalate | [$4 / $20](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-10 |
-| google | Gemini 4 Hydrogen (`gemini-4-hydrogen`) | adopted | agy-run.sh task executor | [$1.50 / $7.50](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-12 |
-| google | Gemini Helium (`gemini-helium`) | adopted | agy-run.sh fast | [$1.50 / $7.50](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-12 |
+| google | Gemini 4 Hydrogen (`gemini-4-hydrogen`) | adopted | agy-run.sh task executor | [$1.50 / $7.50](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) (2026-12-20) · Standard uncached text rates. | 2026-11-12 |
+| google | Gemini Helium (`gemini-helium`) | adopted | agy-run.sh fast | [$1.50 / $7.50](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-20) · Standard uncached text rates. | 2026-12-18 |
 | google | Gemini Pro Orchestrator (Neon) (`gemini-pro-orchestrator-neon`) | adopted | agy-run.sh task | — | — |
 | google | Gemini Pro Orchestrator (Carbon) (`gemini-pro-orchestrator`) | adopted | agy-run.sh task --escalate | — | — |
 | openai | GPT-6.3 Astra (`gpt-6.3-astra`) | adopted | codex-run.sh review, codex-run.sh hardest, codex-run.sh implement --escalate, codex-run.sh explore --escalate, codex-run.sh ingest --escalate, codex-run.sh prose --escalate, Codex agent sol-reviewer | [$8 / $40](https://developers.openai.com/api/docs/pricing) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-12-11 |
 | openai | GPT-6.2 Sol (`gpt-6.2-sol`) | adopted | codex-run.sh implement, codex-run.sh explore, codex-run.sh ingest, codex-run.sh prose, Codex agent terra-ingest | [$2 / $10](https://developers.openai.com/api/docs/pricing) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-11-17 |
 | openai | GPT-6 Luna (`gpt-6-luna`) | adopted | codex-run.sh commit, Codex agent luna-leaf | [$0.10 / $0.50](https://developers.openai.com/api/docs/pricing) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-22 |
 | xai | Grok 4.7 (`grok-4.7`) | adopted | grok-run.sh review, grok-run.sh prose, grok-run.sh research, grok-run.sh task, grok-run.sh fast | [$2 / $6](https://docs.grok.com/developers/pricing) (2026-12-20) · Below 200,000 input tokens. Long-context rates are $4 / $12. | 2026-09-21 |
-| anthropic | Claude Fable 5.1 (`claude-fable-5-1`) | trial | — | [$10 / $50](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-01 |
+| anthropic | Claude Fable 5.1 (`claude-fable-5-1`) | retired | — | [$10 / $50](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-01 |
 | anthropic | Claude Fable 5.2 (`claude-fable-5-2`) | candidate | — | [$8 / $40](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-09 |
 | anthropic | Claude Fable 5 (`claude-fable-5`) | retired | — | — | — |
 | anthropic | Claude Opus 4.5 (`claude-opus-4-5-20251101`) | retired | — | — | — |
@@ -60,11 +60,11 @@ Generated from models/catalog.json on 2026-12-20.
 | google | Gemini 4 Argon (`gemini-4-argon`) | retired | — | — | — |
 | google | Gemini 3.8 Flash (`gemini-3.8-flash`) | retired | — | — | — |
 | google | Gemini Pro Orchestrator (Argon) (`gemini-pro-orchestrator-argon`) | retired | — | — | — |
-| openai | GPT-6.2 Astra (`gpt-6.2-astra`) | retired | — | [$8 / $40](https://developers.openai.com/api/docs/models/gpt-6.2-astra?site_locale=en) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-11-17 |
+| openai | GPT-6.2 Astra (`gpt-6.2-astra`) | retired | — | [$8 / $40](https://developers.openai.com/api/docs/models/gpt-6.2-astra) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-11-17 |
 | openai | GPT-6 Astra (`gpt-6-astra`) | retired | — | [$10 / $50](https://developers.openai.com/api/docs/models/gpt-6-astra) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-03 |
 | openai | GPT-6.1 Sol (`gpt-6.1-sol`) | retired | — | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6.1-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-29 |
 | openai | GPT-6 Sol (`gpt-6-sol`) | retired | — | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-22 |
-| openai | GPT-5.6 Luna (`gpt-5.6-luna`) | retired | — | [$0.20 / $1.20](https://developers.openai.com/api/docs/models/gpt-5.6-luna?trk=public_post_comment-text) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | — |
+| openai | GPT-5.6 Luna (`gpt-5.6-luna`) | retired | — | [$0.20 / $1.20](https://developers.openai.com/api/docs/models/gpt-5.6-luna) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | — |
 | xai | Grok 4.6 (`grok-4.6`) | retired | — | [$2 / $6](https://docs.grok.com/developers/pricing) (2026-12-20) · Below 200,000 input tokens. Long-context rates are $4 / $12. | — |
 
 <!-- catalog:end -->
@@ -114,9 +114,9 @@ Generated from models/catalog.json on 2026-12-20.
 What this means for routing (read 2026-12-20):
 
 - **Sol carries the everyday Codex classes:** on Terminal-Bench 4.1 GPT-6.2 Sol scores 58.08% for $1.13 a test, four points under Opus 5.5 at a twelfth of its cost per test, and on the Intelligence Index Sol at medium effort (48) outscores Opus 5.5 at medium (45) for about a sixth of the cost per task.
-- **Astra is worth its price only where a wrong verdict is expensive:** GPT-6.3 Astra leads Terminal-Bench 4.1 at 71.72% for $5.53 a test, under half of Opus 5.5's $13.48, so `review` and `hardest` go there and nothing else does.
-- **A cheaper token can cost more per task:** Haiku 5.5 costs a twentieth of Sol per token, yet it spent $3.12 per Terminal-Bench test to Sol's $1.13 and solved far fewer. Pick model and effort together by cost per completed task.
-- **General benchmarks don't settle a specific job:** on my own production workloads in December 2026, Claude models still won brief writing, screening and extraction, Sol won two simple steps and tied one. Run a small eval on the real task before moving it.
+- **Astra is worth its price only where a wrong verdict is expensive:** GPT-6.3 Astra leads Terminal-Bench 4.1 at 71.72% for $5.53 a test, under half of Opus 5.5's $13.48, so the `review` and `hardest` classes go there by default and the everyday classes reach it only through `--escalate`.
+- **A cheaper token can cost more per task:** Haiku 5.5 costs a twentieth of Sol per token (on prompts up to 100,000 tokens), yet it spent $3.12 per Terminal-Bench test to Sol's $1.13 and solved far fewer. Pick model and effort together by cost per completed task.
+- **General benchmarks don't settle a specific job:** a small eval on the job's real inputs can reverse an index ranking, so run one before moving a task to a cheaper model.
 
 ## When delegation pays (the evidence)
 
@@ -273,7 +273,7 @@ Every run is read-only by construction: built-in tools cut to `read_file`, `grep
 
 Every one of these was found by running it, not by reading the docs:
 
-- **`--model haiku` silently ran Sonnet 5:** On 2.1.220 `haiku` wasn't a documented alias and fell through to Sonnet, so a haiku-tier call billed at Sonnet with nothing in the output saying so. Proof is in `--output-format json` → `modelUsage`. By 2.1.286 (re-checked 2026-09-30) all four aliases resolve correctly, but the wrapper still pins full IDs (`claude-haiku-4-5-20251001`, `claude-sonnet-5-5`, `claude-opus-5-5`) so an alias change can never move a tier silently.
+- **`--model haiku` silently ran Sonnet 5:** On 2.1.220 `haiku` wasn't a documented alias and fell through to Sonnet, so a haiku-tier call billed at Sonnet with nothing in the output saying so. Proof is in `--output-format json` → `modelUsage`. By 2.1.286 (re-checked 2026-09-30) all four aliases resolve correctly, but the wrapper still pins full IDs (now `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`) so an alias change can never move a tier silently.
 - **`--strict-mcp-config` took a fully loaded machine from 123 tools to 29 built-ins:** Those 94 tool schemas load every turn otherwise.
 - **`--bare` is a trap:** It looks like the equivalent of Codex's `--ignore-user-config`, but it also forces auth to `ANTHROPIC_API_KEY` or an `apiKeyHelper` and never reads OAuth or the keychain. On a subscription it either fails or quietly bills the API.
 - **The prompt must go on stdin:** `--tools`, `--add-dir`, `--allowedTools`, and `--mcp-config` are variadic, so a trailing positional prompt is swallowed as another value. The symptom is `Input must be provided either through stdin or as a prompt argument` when you clearly passed one.
@@ -369,7 +369,7 @@ The five rules everything here follows from:
 
 ## Caveats
 
-Codex model slugs are resolved from the live catalog, but the Gemini class models in `agy-run.sh`, the Grok fallback in `grok-models.py`, the fallback constants in `codex-models.sh`, the pinned Claude IDs in `claude-run.sh`, the prices and benchmark figures above (read 2026-09-30), and behaviors like #31814 are point-in-time; re-verify after either CLI updates. The `codex features list` and `codex mcp list` commands are your friends, and don't trust an LLM's self-report of its own tool schema, ours confidently got it wrong in both directions. Verify with `--json` events or A/B tests.
+Codex model slugs are resolved from the live catalog, but the Gemini class models in `agy-run.sh`, the Grok fallback in `grok-models.py`, the fallback constants in `codex-models.sh`, the pinned Claude IDs in `claude-run.sh`, the prices and benchmark figures above (each table row carries the date it was read), and behaviors like #31814 are point-in-time; re-verify after either CLI updates. The `codex features list` and `codex mcp list` commands are your friends, and don't trust an LLM's self-report of its own tool schema, ours confidently got it wrong in both directions. Verify with `--json` events or A/B tests.
 
 ## License
 

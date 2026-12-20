@@ -352,7 +352,7 @@
         "currency": "USD",
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
-        "source_url": "https://aistudio.google.com/docs/pricing",
+        "source_url": "https://aistudio.google.com/docs/pricing#gemini-4-hydrogen",
         "checked": "2026-12-20"
       },
       "efforts": [
@@ -384,7 +384,7 @@
       "name": "Gemini Helium",
       "family": "helium",
       "tier": "fast",
-      "released": "2026-11-12",
+      "released": "2026-12-18",
       "first_seen": "2026-12-20",
       "status": "adopted",
       "access": [
@@ -400,7 +400,7 @@
         "currency": "USD",
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
-        "source_url": "https://aistudio.google.com/docs/pricing",
+        "source_url": "https://aistudio.google.com/docs/pricing#gemini-helium",
         "checked": "2026-12-20"
       },
       "efforts": [
@@ -711,7 +711,7 @@
       "tier": "frontier",
       "released": "2026-09-01",
       "first_seen": "2026-09-30",
-      "status": "trial",
+      "status": "retired",
       "access": [
         "api",
         "claude-subscription"
@@ -729,7 +729,7 @@
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Previously documented as an optional orchestrator. The kit documents Opus 5.5 as its default."
+      "notes": "Superseded by Fable 5.2. The kit used to list Fable 5.1 as an optional orchestrator; Opus 5.5 is its default."
     },
     {
       "id": "claude-fable-5-2",
@@ -1054,7 +1054,7 @@
         "currency": "USD",
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
-        "source_url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra?site_locale=en",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
         "checked": "2026-12-20"
       },
       "efforts": null,
@@ -1192,7 +1192,7 @@
         "currency": "USD",
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
-        "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna?trk=public_post_comment-text",
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
         "checked": "2026-12-20"
       },
       "efforts": null,

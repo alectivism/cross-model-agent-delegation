@@ -1,6 +1,6 @@
 # Model catalog
 
-`catalog.json` is the one place this kit records model facts: slugs, list prices, release dates, independent benchmark scores with their cost per task, and which wrapper class uses which model. The README's price and benchmark tables are generated from it. It records; it doesn't route. The wrappers still pick models (the Codex tiers and Grok resolve to the newest release in their family on their own), and a model moves from `candidate` to `trial` or `adopted` only when someone edits the catalog after testing it.
+`catalog.json` is the one place this kit records model facts: slugs, list prices, release dates, independent benchmark scores with their cost per task, and which wrapper class uses which model. The README's price and benchmark tables are generated from it. The `first_seen` field dates the first record of the ID by this catalog or the model-watch job feeding it, distinct from the release date. It records; it doesn't route. The wrappers still pick models (the Codex tiers and Grok resolve to the newest release in their family on their own), and a model moves from `candidate` to `trial` or `adopted` only when someone edits the catalog after testing it.
 
 | Command | What it does |
 |---|---|

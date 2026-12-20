@@ -38,9 +38,9 @@ ${CLAUDE_SKILL_DIR}/scripts/codex-run.sh <class> [options] "<full-context prompt
 
 The wrapper never hard-codes a model slug. Each class maps to a **tier**, and `scripts/codex-models.sh` resolves the tier against Codex's own server-fetched catalog at `~/.codex/models_cache.json` (every `codex` run refreshes it with an ETag check; the wrapper's own calls keep it fresh). New releases (GPT-6.2 Sol and Astra, whatever follows) are picked up on the next call with no edit here.
 
-| Tier | Resolution rule | Resolves to (2026-12-06, codex-cli 0.169.0) |
+| Tier | Resolution rule | Resolves to (2026-12-20, codex-cli 0.178.0) |
 |---|---|---|
-| `frontier` | newest listed `gpt-<ver>-astra` (`$CODEX_FRONTIER_FAMILY`), then any server `upgrade` pointer; if no Astra is listed, top model by priority, with a warning | `gpt-6.2-astra` |
+| `frontier` | newest listed `gpt-<ver>-astra` (`$CODEX_FRONTIER_FAMILY`), then any server `upgrade` pointer; if no Astra is listed, top model by priority, with a warning | `gpt-6.3-astra` |
 | `standard` | newest listed `gpt-<ver>-sol` (`$CODEX_STANDARD_FAMILY`); falls back up to frontier | `gpt-6.2-sol` |
 | `fast` | newest listed `gpt-<ver>-luna` (`$CODEX_FAST_FAMILY`); falls back up to standard | `gpt-6-luna` |
 

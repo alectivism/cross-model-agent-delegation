@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 import fcntl
 import json
 import math
@@ -20,7 +21,10 @@ STATUSES = ("candidate", "trial", "adopted", "retired")
 ACCESS = ("api", "claude-subscription", "chatgpt-codex", "google-ai-agy", "supergrok")
 SLUG = re.compile(r"[a-z0-9]+(?:[-.][a-z0-9]+)*")
 EFFORT = re.compile(r"-(?:minimal|low|medium|high|xhigh|max|ultra)$")
-MODEL_TOKEN = re.compile(r"(?<![\w/-])(?:claude|gpt|gemini|grok)-[a-z0-9]+(?:[-.][a-z0-9]+)*")
+MODEL_TOKEN = re.compile(
+    r"(?<![\w/])(?<!\w\.)(?:(?<!-)|(?<=:-))"
+    r"(?:claude|gpt|gemini|grok)-[a-z0-9]+(?:[-.][a-z0-9]+)*"
+)
 NON_MODEL = re.compile(
     r"^(?:claude-(?:accounts|alt|code|guard|personal|run)|"
     r"gemini-(?:agy|models)|grok-(?:guard|models|run))(?:$|[-.])"
@@ -192,8 +196,12 @@ def table(labels, rows):
 
 
 def money(value):
-    """$4, $0.10, $1.50: whole dollars stay whole, cents always show two digits."""
-    return f"${value:g}" if float(value).is_integer() else f"${value:.2f}"
+    """Format dollars without rounding away fractional cents."""
+    dollars, _, fraction = format(Decimal(str(value)), "f").partition(".")
+    fraction = fraction.rstrip("0")
+    if not fraction:
+        return f"${dollars}"
+    return f"${dollars}.{fraction.ljust(2, '0')}"
 
 
 def render_catalog(data):
