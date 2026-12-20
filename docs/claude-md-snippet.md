@@ -2,6 +2,8 @@
 
 Add to `~/.claude/CLAUDE.md` (personal, all projects) or a repo's `CLAUDE.md`. Rules files are always in context; that's what makes them the right layer for routing defaults (a skill only loads when Claude decides it's relevant).
 
+This file covers delegation. General working rules (replies, decisions, writing, verification, safety) are in [`claude-md-rules.md`](claude-md-rules.md), with [`agents-md-rules.md`](agents-md-rules.md) for Codex and [`gemini-md-rules.md`](gemini-md-rules.md) for Antigravity.
+
 ```markdown
 ## Subagent routing
 
