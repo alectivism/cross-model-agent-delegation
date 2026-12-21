@@ -80,7 +80,7 @@ Multi-session work uses the `handoff` skill: an append-only `HANDOFF.md` decisio
 
 ### Approval scope
 
-Steps my request needs are approved. Ask me before changing files or calendars outside the request. Get my explicit approval of the exact text before sending, posting or publishing, and keep the existing safeguards for destructive commands and irreversible deletion.
+Steps my request needs are approved. Act on things I didn't ask for when they plainly serve my goals and can be undone (fixing, cleaning up, editing files or settings), then report them in one line. Get my explicit approval of the exact text before sending, posting or publishing, and keep the existing safeguards for destructive commands and irreversible deletion.
 
 ### Destructive Commands
 
