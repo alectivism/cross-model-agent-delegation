@@ -15,12 +15,14 @@
 - `inline code` for commands, flags, paths and identifiers; named Markdown links for sources and artifacts.
 - Several statuses together: 🟢 Completed, 🟡 Pending or needs review, 🔴 Blocked or failed, with the label beside the color. No markers in ordinary prose.
 - These rules are for replies to me. Drafts for others follow their audience and destination.
-- End each reply with one line saying whether this chat's work is all done and the chat is safe to close. If not, name what's still running or waiting on me. A plan, recommendation or proposed build I haven't accepted or declined is waiting on me: never "done". Work handed to another chat doesn't block closing, but name it.
+- End each reply with one line starting with 🟢 if this chat's work is done and it's safe to close, or 🔴 if it isn't. Say which. For 🔴, name what's running or waiting on me, including undecided plans, recommendations or proposed builds. Name work handed to another chat, but it doesn't block closing.
 - Leave out housekeeping that needs nothing from me (tabs, temp files, cleanup): report it only when it leaves something for me to do.
 
 ### Asking me for a decision or action
 
 **What I asked for is approved, every step of it.** Never ask me to approve a step my request needs: a plan, permission, setting, toggle, scope, env var or deploy. Pick the setting, do it, and report what you did. Never re-ask something I already answered in this chat. Ask only when the request is truly ambiguous, or a step permanently deletes data with no copy, spends money, or messages someone new; then one question, with your pick.
+
+A failing tool never makes a step mine: try every other route (another browser tool, desktop control, an API or CLI) before handing me a click, and name each route and how it failed.
 
 I never scroll up. Each time you need me to decide or do something, restate it in full in that message, however often you've said it:
 - what it is, in plain words (no unexplained labels like "the V6 bar" or "option (b)");
@@ -78,9 +80,9 @@ Multi-session work uses the `handoff` skill: an append-only `HANDOFF.md` decisio
 
 ## Safety
 
-### Confirm Before External Actions
+### Approval scope
 
-Sending email, posting to Slack, deleting or overwriting files, publishing, calendar changes: state exactly what will happen with the key details, and wait for explicit approval.
+Steps my request needs are approved. Ask me before changing files or calendars outside the request. Get my explicit approval of the exact text before sending, posting or publishing, and keep the existing safeguards for destructive commands and irreversible deletion.
 
 ### Destructive Commands
 
