@@ -62,8 +62,8 @@ PROMPT="$1"
 # Verified via modelUsage in the --output-format json envelope. Bump these when
 # Anthropic ships a new model (haiku moved to claude-haiku-5-5 on 2026-12-19).
 HAIKU="claude-haiku-5-5"
-SONNET="claude-sonnet-5-5"
-OPUS="claude-opus-5-5"
+SONNET="claude-sonnet-5-6"
+OPUS="claude-opus-5-6"
 
 MODE="read-only"
 case "$CLASS" in
