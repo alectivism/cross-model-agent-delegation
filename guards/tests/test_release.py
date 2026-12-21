@@ -85,6 +85,8 @@ class ReleaseTests(unittest.TestCase):
         fi
         """ + script.replace("xargs -0 sha256sum", 'xargs -0 "${checksum[@]}"')
         self.git("init", "-q")
+        self.git("config", "user.name", "Fixture")
+        self.git("config", "user.email", "fixture.invalid")
         self.guard_files = {
             "guards/scripts/guard.py": "fixture\n",
             "guards/hooks/hooks.json": "{}\n",
