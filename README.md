@@ -203,6 +203,10 @@ An instruction is a nudge; a hook is a gate. Each side ships a guard that blocks
 
 If you installed through `/plugin install` instead of copying, the script sits in the plugin's install folder (`~/.claude/plugins/cache/cross-model-agent-delegation/cross-model-delegation/<version>/skills/cross-model-delegation/scripts/codex-guard.sh`); point the hook there and update the version after upgrades. `for-codex/skills/delegate-to-claude/scripts/claude-guard.sh` is the mirror, reading the same JSON envelope on stdin.
 
+## Safety guards (separate plugin)
+
+`agent-guards` is a third plugin in the same marketplace, versioned on its own (`guards-v*` tags). It adds pre-tool checks that stop an agent from printing secrets, deleting protected folders, killing every process that matches a name, pushing the wrong branch, and reading huge files whole. It runs in Claude Code and Codex as a plugin and in Antigravity through an installer. Install it with `/plugin install agent-guards@cross-model-agent-delegation` (Claude Code) or `codex plugin add agent-guards@cross-model-agent-delegation` (Codex, then trust it in `/hooks`). Details, settings and the per-tool support table: [guards/README.md](guards/README.md).
+
 ## How the routing works
 
 Same core classes on both sides, so the mental model transfers. Each maps to a model tier, an effort level, and a write posture.
@@ -344,6 +348,7 @@ for-claude-code/                 install this half into ~/.claude
 for-codex/                       install this half into ~/.codex
   skills/delegate-to-claude/       SKILL.md + claude-run.sh + claude-guard.sh
   agents/                          Codex fan-out roles: luna-leaf (fast tier), terra-ingest (standard tier), sol-reviewer (frontier tier); names are historical, the `# codex-tier:` tag decides
+guards/                          agent-guards plugin: six single-file pre-tool checks, hooks for Claude Code and Codex, agy installer, tests
 docs/org-instructions-cowork.md  org instruction for Teams/Enterprise admins
 docs/claude-md-snippet.md        routing rules for your CLAUDE.md (always-in-context layer)
 docs/claude-md-rules.md          general working rules for CLAUDE.md: replies, decisions, writing, verification, safety

@@ -1,7 +1,7 @@
 # Tags and publishes a GitHub release whenever the cross-model-delegation
 # version in .claude-plugin/marketplace.json changes on main. The version
 # string is the release: bump it in marketplace.json and in each plugin's
-# .claude-plugin/plugin.json, push, and this job does the rest. A version that
+# plugin manifests, push, and this job does the rest. A version that
 # already has a tag is skipped, so re-runs are harmless.
 name: release
 
@@ -12,6 +12,8 @@ on:
       - .claude-plugin/marketplace.json
       - for-claude-code/.claude-plugin/plugin.json
       - for-codex/.claude-plugin/plugin.json
+      - guards/.claude-plugin/plugin.json
+      - guards/.codex-plugin/plugin.json
   workflow_dispatch:
 
 permissions:
@@ -23,6 +25,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,11 +37,17 @@ jobs:
           set -euo pipefail
           status=0
           while read -r name version src; do
-            declared=$(jq -r '.version' "$src/.claude-plugin/plugin.json")
-            if [ "$declared" != "$version" ]; then
-              echo "::error::$name is $version in marketplace.json but $declared in $src/.claude-plugin/plugin.json"
-              status=1
+            manifests=("$src/.claude-plugin/plugin.json")
+            if [ -f "$src/.codex-plugin/plugin.json" ]; then
+              manifests+=("$src/.codex-plugin/plugin.json")
             fi
+            for manifest in "${manifests[@]}"; do
+              declared=$(jq -r '.version' "$manifest")
+              if [ "$declared" != "$version" ]; then
+                echo "::error::$name is $version in marketplace.json but $declared in $manifest"
+                status=1
+              fi
+            done
           done < <(jq -r '.plugins[] | "\(.name) \(.version) \(.source)"' .claude-plugin/marketplace.json)
           exit $status
 
@@ -54,7 +63,7 @@ jobs:
             echo "$tag already exists; nothing to release."
             exit 0
           fi
-          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           plugins=$(jq -r '[.plugins[] | "\(.name) \(.version)"] | join(", ")' .claude-plugin/marketplace.json)
           release_paths=(for-claude-code/ for-codex/ .claude-plugin/ .agents/)
           {

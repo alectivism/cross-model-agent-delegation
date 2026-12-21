@@ -1,0 +1,55 @@
+{
+  "disabled_guards": [],
+  "enabled_guards": [],
+  "big_read_guard": {
+    "product": "",
+    "help_suffix": "",
+    "max_bytes": 65536,
+    "retry_window_seconds": 0,
+    "summarizer_agent": "",
+    "state_dir": "",
+    "on_error": "none"
+  },
+  "git_attribution_guard": {
+    "product": "",
+    "help_suffix": "",
+    "on_error": "none"
+  },
+  "git_push_guard": {
+    "product": "",
+    "help_suffix": "",
+    "on_error": "none"
+  },
+  "pkill_guard": {
+    "product": "",
+    "help_suffix": "",
+    "mention_override": true,
+    "allow_inline_override": true,
+    "on_error": "none"
+  },
+  "rm_guard": {
+    "product": "",
+    "help_suffix": "",
+    "protected_action": "deny",
+    "max_mb": 100,
+    "max_files": 500,
+    "deadline_seconds": 3,
+    "extra_protected": [],
+    "on_error": "ask"
+  },
+  "secret_output_guard": {
+    "product": "",
+    "help_suffix": "",
+    "block_process_listings": true,
+    "mention_override": true,
+    "allow_inline_override": true,
+    "redactor_command": "",
+    "config_files": [
+      "~/.codex/config.toml",
+      "claude_desktop_config.json",
+      "~/.claude.json",
+      ".mcp.json"
+    ],
+    "on_error": "ask"
+  }
+}

@@ -1,0 +1,139 @@
+name: release-guards
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .claude-plugin/marketplace.json
+      - .agents/plugins/marketplace.json
+      - guards/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-guards
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Check version agreement
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.plugins[] | select(.name == "agent-guards") | .version' .claude-plugin/marketplace.json)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a three-part agent-guards version."
+            exit 1
+          fi
+          for manifest in guards/.claude-plugin/plugin.json guards/.codex-plugin/plugin.json; do
+            declared=$(jq -er '.version' "$manifest")
+            if [[ "$declared" != "$version" ]]; then
+              echo "::error::$manifest declares $declared, expected $version."
+              exit 1
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Run guard tests and check script source tags
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s guards/tests
+
+      - name: Publish the guards release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="guards-v$VERSION"
+          asset="guards-SHA256SUMS"
+          checksum_paths=(guards/scripts guards/hooks guards/install)
+          version_paths=("${checksum_paths[@]}" guards/.claude-plugin guards/.codex-plugin)
+
+          prepare_release() {
+            local commit="$1" prev range tree path
+            local -a existing_paths=()
+            prev=$(git describe --tags --abbrev=0 --match 'guards-v*' --exclude "$tag" "$commit" 2>/dev/null || true)
+            range="$commit"
+            if [[ -n "$prev" ]]; then
+              range="$prev..$commit"
+            fi
+            git log --reverse --format='- %s' "$range" -- guards/ > "$RUNNER_TEMP/guards-notes.md"
+            tree=$(mktemp -d "$RUNNER_TEMP/guards-tree.XXXXXX")
+            git archive "$commit" guards/ | tar -x -C "$tree"
+            (
+              cd "$tree"
+              for path in "${checksum_paths[@]}"; do
+                if [[ -d "$path" ]]; then
+                  existing_paths+=("$path")
+                fi
+              done
+              find "${existing_paths[@]}" -type f -print0 |
+                sort -z | xargs -0 sha256sum
+            ) > "$RUNNER_TEMP/$asset"
+          }
+
+          create_release() {
+            gh release create "$tag" "$RUNNER_TEMP/$asset" "$@" --title "$tag" \
+              --notes-file "$RUNNER_TEMP/guards-notes.md" --latest=false
+          }
+
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            tagged="refs/tags/$tag^{commit}"
+            lookup_error="$RUNNER_TEMP/guards-release-lookup.err"
+            if has_asset=$(gh api "repos/{owner}/{repo}/releases/tags/$tag" \
+                --jq '[.assets[].name] | index("guards-SHA256SUMS") != null' 2>"$lookup_error"); then
+              if [[ "$has_asset" != true && "$has_asset" != false ]]; then
+                echo "::error::Could not verify checksum asset for $tag."
+                exit 1
+              fi
+            elif grep -qF '(HTTP 404)' "$lookup_error"; then
+              has_asset=missing_release
+            else
+              cat "$lookup_error" >&2
+              exit 1
+            fi
+
+            if [[ "$has_asset" != true ]]; then
+              tagged_version=$(git show "$tagged:.claude-plugin/marketplace.json" |
+                jq -er '.plugins[] | select(.name == "agent-guards") | .version')
+              if [[ "$tagged_version" != "$VERSION" ]]; then
+                echo "::error::$tag declares guards version $tagged_version, expected $VERSION."
+                exit 1
+              fi
+              for manifest in guards/.claude-plugin/plugin.json guards/.codex-plugin/plugin.json; do
+                declared=$(git show "$tagged:$manifest" | jq -er '.version')
+                if [[ "$declared" != "$VERSION" ]]; then
+                  echo "::error::$tag $manifest declares $declared, expected $VERSION."
+                  exit 1
+                fi
+              done
+              prepare_release "$tagged"
+              if [[ "$has_asset" == missing_release ]]; then
+                create_release --verify-tag
+              else
+                gh release upload "$tag" "$RUNNER_TEMP/$asset"
+              fi
+            fi
+
+            if ! git diff --quiet "$tagged" HEAD -- "${version_paths[@]}"; then
+              echo "::error::Guard release files differ from $tag. Bump the version."
+              exit 1
+            fi
+            echo "::notice::$tag release and checksum asset are available."
+            exit 0
+          fi
+          prepare_release "$GITHUB_SHA"
+          create_release --target "$GITHUB_SHA"
