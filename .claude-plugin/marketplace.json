@@ -16,6 +16,13 @@
       "version": "2.0.1",
       "source": "./for-codex",
       "author": { "name": "Alec Foster", "url": "https://www.alecfoster.com" }
+    },
+    {
+      "name": "agent-guards",
+      "description": "Install in Claude Code or Codex. Pre-tool checks that stop an agent from printing secrets, deleting protected folders, killing unrelated processes, pushing the wrong branch, and reading huge files whole.",
+      "version": "1.0.0",
+      "source": "./guards",
+      "author": { "name": "Alec Foster", "url": "https://www.alecfoster.com" }
     }
   ]
 }

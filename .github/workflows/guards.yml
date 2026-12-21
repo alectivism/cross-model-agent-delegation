@@ -1,0 +1,27 @@
+name: guards
+
+on:
+  pull_request:
+    paths:
+      - guards/**
+      - .claude-plugin/marketplace.json
+      - .agents/plugins/marketplace.json
+      - .github/workflows/release.yml
+      - .github/workflows/release-guards.yml
+      - .github/workflows/guards.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python3 -m unittest discover -s guards/tests

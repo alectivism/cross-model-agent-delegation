@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","turn_id":"turn","model":"test-model","permission_mode":"default","tool_name":"Bash","tool_input":{"command":"printenv"}}
