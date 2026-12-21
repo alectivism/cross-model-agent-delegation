@@ -54,7 +54,7 @@ Read-only classes get `Read,Glob,Grep,TodoWrite` and nothing else. No Bash, no W
 
 ## Verified facts (2026-07-27, Claude Code 2.1.220; model pins re-verified 2026-09-30 on 2.1.286)
 
-- **Pinned IDs:** `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` (Fable 5.1 is `claude-fable-5-1`, not used by any class).
+- **Pinned IDs:** `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` (Fable 5.1 is `claude-fable-5-1`, not used by any class).
 - **Aliases can move under you:** On 2.1.220 `--model haiku` was not a documented alias and silently fell through to Sonnet 5, billing at Sonnet with nothing in the output saying so. On 2.1.286 it resolves to Haiku 4.5 correctly. The wrapper pins full IDs either way. Check any call yourself with `--output-format json` and read `modelUsage`.
 - **`--strict-mcp-config` is the MCP kill switch**, and it is worth using on every worker call: 123 tools drop to 29 built-ins on a fully-loaded machine. Those 94 tool schemas would otherwise load every turn. `--disable-slash-commands` drops all skills for the same reason.
 - **Do not reach for `--bare`:** It reads like the equivalent of Codex's `--ignore-user-config`, but it also forces auth to `ANTHROPIC_API_KEY` or an `apiKeyHelper` and never reads OAuth or the keychain. On a subscription it either fails outright or quietly bills the API.

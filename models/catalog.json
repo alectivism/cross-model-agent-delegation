@@ -1,7 +1,44 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "models": [
+    {
+      "id": "claude-opus-5-6",
+      "provider": "anthropic",
+      "name": "Claude Opus 5.6",
+      "family": "opus",
+      "tier": "frontier",
+      "released": null,
+      "first_seen": "2026-12-21",
+      "status": "adopted",
+      "access": [
+        "api",
+        "claude-subscription"
+      ],
+      "kit_roles": [
+        "claude-run.sh hardest",
+        "claude-run.sh review --escalate"
+      ],
+      "price": {
+        "input": 4,
+        "output": 20,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-21"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "context_tokens": 1000000,
+      "scores": [],
+      "notes": "Same price as 5.5. No benchmark scores recorded yet."
+    },
     {
       "id": "claude-opus-5-5",
       "provider": "anthropic",
@@ -10,16 +47,13 @@
       "tier": "frontier",
       "released": "2026-09-22",
       "first_seen": "2026-09-30",
-      "status": "adopted",
+      "status": "retired",
       "access": [
         "api",
         "claude-subscription",
         "google-ai-agy"
       ],
-      "kit_roles": [
-        "claude-run.sh hardest",
-        "claude-run.sh review --escalate"
-      ],
+      "kit_roles": [],
       "price": {
         "input": 4,
         "output": 20,
@@ -78,18 +112,17 @@
       "notes": "Default Claude orchestrator documented by the kit. Previously compared with Fable 5.1 on the vendor-published 478-task SWE-bench Pro subset."
     },
     {
-      "id": "claude-sonnet-5-5",
+      "id": "claude-sonnet-5-6",
       "provider": "anthropic",
-      "name": "Claude Sonnet 5.5",
+      "name": "Claude Sonnet 5.6",
       "family": "sonnet",
       "tier": "standard",
-      "released": "2026-09-28",
-      "first_seen": "2026-09-30",
+      "released": null,
+      "first_seen": "2026-12-21",
       "status": "adopted",
       "access": [
         "api",
-        "claude-subscription",
-        "google-ai-agy"
+        "claude-subscription"
       ],
       "kit_roles": [
         "claude-run.sh implement",
@@ -98,6 +131,41 @@
         "claude-run.sh commit --escalate",
         "claude-run.sh ingest --escalate"
       ],
+      "price": {
+        "input": 2,
+        "output": 10,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard uncached text rates.",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "checked": "2026-12-21"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "context_tokens": 1000000,
+      "scores": [],
+      "notes": "Same price as 5.5. No benchmark scores recorded yet."
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "provider": "anthropic",
+      "name": "Claude Sonnet 5.5",
+      "family": "sonnet",
+      "tier": "standard",
+      "released": "2026-09-28",
+      "first_seen": "2026-09-30",
+      "status": "retired",
+      "access": [
+        "api",
+        "claude-subscription",
+        "google-ai-agy"
+      ],
+      "kit_roles": [],
       "price": {
         "input": 2,
         "output": 10,

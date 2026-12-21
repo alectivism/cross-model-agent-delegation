@@ -28,12 +28,14 @@ You don't invoke any of this by hand. You talk to whichever CLI you're in; the s
 
 <!-- catalog:start -->
 
-Generated from models/catalog.json on 2026-12-20.
+Generated from models/catalog.json on 2026-12-21.
 
 | Provider | Model | Status | Role in this kit | API USD/1M tokens in / out | Released |
 | --- | --- | --- | --- | --- | --- |
-| anthropic | Claude Opus 5.5 (`claude-opus-5-5`) | adopted | claude-run.sh hardest, claude-run.sh review --escalate | [$4 / $20](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-22 |
-| anthropic | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | adopted | claude-run.sh implement, claude-run.sh explore, claude-run.sh review, claude-run.sh commit --escalate, claude-run.sh ingest --escalate | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-28 |
+| anthropic | Claude Opus 5.6 (`claude-opus-5-6`) | adopted | claude-run.sh hardest, claude-run.sh review --escalate | [$4 / $20](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-21) · Standard uncached text rates. | n/a |
+| anthropic | Claude Opus 5.5 (`claude-opus-5-5`) | retired | n/a | [$4 / $20](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-22 |
+| anthropic | Claude Sonnet 5.6 (`claude-sonnet-5-6`) | adopted | claude-run.sh implement, claude-run.sh explore, claude-run.sh review, claude-run.sh commit --escalate, claude-run.sh ingest --escalate | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-21) · Standard uncached text rates. | n/a |
+| anthropic | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | retired | n/a | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Standard uncached text rates. | 2026-09-28 |
 | anthropic | Claude Haiku 5.5 (`claude-haiku-5-5`) | adopted | claude-run.sh commit, claude-run.sh ingest | [$0.10 / $0.50](https://platform.claude.com/docs/en/about-claude/pricing) (2026-12-20) · Up to 100,000 input tokens. Above that threshold, rates are $0.50 / $2.50. | 2026-10-07 |
 | google | Gemini 4 Neon (`gemini-4-neon`) | adopted | agy-run.sh prose, agy-run.sh review, agy-run.sh image, agy-run.sh task planner | [$3 / $15](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-18 |
 | google | Gemini 4 Carbon (`gemini-4-carbon`) | adopted | agy-run.sh hardest, agy-run.sh review --escalate, agy-run.sh image --escalate, agy-run.sh task planner --escalate | [$4 / $20](https://aistudio.google.com/docs/pricing) (2026-12-20) · Standard uncached text rates. | 2026-11-10 |
@@ -75,7 +77,7 @@ List price per token says little about what a task costs, because models differ 
 
 <!-- catalog:scores:start -->
 
-Generated from models/catalog.json on 2026-12-20.
+Generated from models/catalog.json on 2026-12-21.
 
 ### Artificial Analysis Intelligence Index v5.1
 
