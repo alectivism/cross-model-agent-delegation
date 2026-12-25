@@ -28,7 +28,7 @@ You don't invoke any of this by hand. You talk to whichever CLI you're in; the s
 
 <!-- catalog:start -->
 
-Generated from models/catalog.json on 2026-12-21.
+Generated from models/catalog.json on 2026-12-25.
 
 | Provider | Model | Status | Role in this kit | API USD/1M tokens in / out | Released |
 | --- | --- | --- | --- | --- | --- |
@@ -68,6 +68,8 @@ Generated from models/catalog.json on 2026-12-21.
 | openai | GPT-6 Sol (`gpt-6-sol`) | retired | n/a | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6-sol) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | 2026-09-22 |
 | openai | GPT-5.6 Luna (`gpt-5.6-luna`) | retired | n/a | [$0.20 / $1.20](https://developers.openai.com/api/docs/models/gpt-5.6-luna) (2026-12-20) · Standard rates for prompts up to 272,000 input tokens. | n/a |
 | xai | Grok 4.6 (`grok-4.6`) | retired | n/a | [$2 / $6](https://docs.grok.com/developers/pricing) (2026-12-20) · Below 200,000 input tokens. Long-context rates are $4 / $12. | n/a |
+| xai | `grok-4.5` | candidate | n/a | n/a | n/a |
+| xai | `grok-4.7-build-fast` | candidate | n/a | n/a | n/a |
 
 <!-- catalog:end -->
 
@@ -77,7 +79,7 @@ List price per token says little about what a task costs, because models differ 
 
 <!-- catalog:scores:start -->
 
-Generated from models/catalog.json on 2026-12-21.
+Generated from models/catalog.json on 2026-12-25.
 
 ### Artificial Analysis Intelligence Index v5.1
 
