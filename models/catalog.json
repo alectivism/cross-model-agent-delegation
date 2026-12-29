@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-21",
+  "updated": "2026-12-25",
   "models": [
     {
       "id": "claude-opus-5-6",
@@ -1295,6 +1295,18 @@
       "context_tokens": 500000,
       "scores": [],
       "notes": "Previous plain version, listed by Grok Build 1.0.100. The December snapshot lists Grok 4.7."
+    },
+    {
+      "id": "grok-4.5",
+      "provider": "xai",
+      "first_seen": "2026-12-25",
+      "status": "candidate"
+    },
+    {
+      "id": "grok-4.7-build-fast",
+      "provider": "xai",
+      "first_seen": "2026-12-25",
+      "status": "candidate"
     }
   ]
 }
