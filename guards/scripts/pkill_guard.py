@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard against process kills based on broad searches."""
+"""Guard against process kills based on broad searches and, when switched on, wait loops that never end."""
 
 import ast
 import re
@@ -7,7 +7,7 @@ import shlex
 
 # BEGIN SETTINGS
 SETTINGS = {
-    "source_tag": "guards-v1.0.0",
+    "source_tag": "guards-v1.1.0",
     "product": "",
     "help_suffix": "",
     "load_user_config": True,
@@ -15,11 +15,21 @@ SETTINGS = {
     "on_error": "none",
     "mention_override": True,
     "allow_inline_override": True,
+    "block_wait_loops": False,
 }
 # END SETTINGS
 
 FIX = ("Stop only a PID you started (`kill <pid>`) or the port's listener: "
        "`lsof -tnP -iTCP:<port> -sTCP:LISTEN`.")
+
+SELF_WAIT = ("The loop waits for a process whose name is also in the loop's own command, "
+             "so it can find itself and never end.")
+ENDLESS_WAIT = "The loop sleeps and has no way to stop."
+WAIT_FIX = {
+    SELF_WAIT: ("Wait on the PID (`while kill -0 <pid> 2>/dev/null; do sleep 5; done`), "
+                "or run the job in the background and wait for its notice."),
+    ENDLESS_WAIT: "Add a limit or a `break`, or run it in the background.",
+}
 
 SHELLS = {"bash", "sh", "zsh"}
 PYTHONS = {"python", "python3"}
@@ -324,6 +334,7 @@ def harmless_signal(args):
 
 
 def check_segment(words, out, depth):
+    limited = any(word.rsplit("/", 1)[-1] == "timeout" for word in words[:4])
     words = unwrap(words)
     if not words:
         return
@@ -336,7 +347,8 @@ def check_segment(words, out, depth):
     elif prog in SHELLS and "-c" in args:
         idx = args.index("-c")
         if idx + 1 < len(args) and depth < 3:
-            out.extend(problems(args[idx + 1], depth + 1))
+            out.extend(found for found in problems(args[idx + 1], depth + 1)
+                       if not (limited and found in WAIT_FIX))
     elif prog in PYTHONS and "-c" in args and depth < 3:
         idx = args.index("-c")
         if idx + 1 < len(args) and python_kill(args[idx + 1]):
@@ -366,6 +378,115 @@ def check_lookups(cmd, out):
             out.append("A process search supplies the PIDs for a kill.")
 
 
+def in_quotes(text, end):
+    quote, index = "", 0
+    while index < end:
+        char = text[index]
+        if char == "\\" and quote != "'":
+            index += 1
+        elif quote:
+            quote = "" if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        index += 1
+    return bool(quote)
+
+
+def call_words(text):
+    """The words of one command, up to the operator or bracket that ends it."""
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    words = []
+    try:
+        for word in lexer:
+            if word and set(word) <= set(";&|()<>"):
+                break
+            words.append(word)
+    except ValueError:  # the quote that closes a surrounding "$(...)"
+        pass
+    return words
+
+
+def search_pattern(args, takes_value):
+    """The short option letters and the pattern of a pgrep or grep call."""
+    flags, index = "", 0
+    while index < len(args) and args[index].startswith("-") and args[index] != "-":
+        if args[index] == "--":
+            index += 1
+            break
+        letters = "" if args[index].startswith("--") else args[index][1:]
+        for at, letter in enumerate(letters, 1):
+            flags += letter
+            if letter in takes_value:
+                value = letters[at:]
+                if not value:
+                    index += 1
+                    value = args[index] if index < len(args) else ""
+                if letter == "e":
+                    return flags, value
+                break
+        index += 1
+    return flags, args[index] if index < len(args) else ""
+
+
+def finds_itself(pattern, flags, cmd):
+    if re.search(r"\[[^\]:]\]", pattern):  # [p]attern does not match its own text
+        return False
+    name = re.fullmatch(r"\$\{?(\w+)\}?", pattern)
+    if name:
+        value = re.search(r"\b" + name[1] + r"=(?:'([^'$]*)'|\"([^\"$`]*)\"|([^\s;'\"$`]+))", cmd)
+        pattern = next((group for group in value.groups() if group), "") if value else ""
+    if not pattern:
+        return False
+    try:
+        return bool(re.search(pattern, cmd, re.IGNORECASE if "i" in flags else 0))
+    except re.error:
+        return pattern in cmd
+
+
+WAIT_LOOP = re.compile(r"(?<![\w./$-])(while|until)\s((?:(?!\bdo\b)[\s\S]){0,1000}?)[;\n]\s*do\b")
+WAIT_LIMIT = re.compile(r"\bSECONDS\b|\bdate \+%s|\$\{?\w+\}?[\"']?\s+-(?:lt|le|gt|ge|eq)\b"
+                        r"|\(\([^)]*[<>=]=?\s*\w")
+WAIT_EXIT = re.compile(r"\b(?:break|exit|return|exec)\b|\bkill\b[^;\n]*\$\$|\bset\s+-\w*e|\bdone\b[^;\n]*\|")
+ALWAYS = {"while": re.compile(r"\s*(?:true|:|\[\[?\s+1\s+\]\]?|\(\(\s*1\s*\)\))\s*"),
+          "until": re.compile(r"\s*false\s*")}
+
+
+def check_wait_loops(cmd, whole, out):
+    """Two loops that never end: one that finds its own command in the process list, and one with no exit.
+
+    `pgrep -f NAME` also matches every shell whose command line holds NAME. On Linux that is the
+    loop's own shell. macOS leaves out pgrep's own ancestors, but a second loop with the same
+    text (a repeated wait, another agent session) keeps both alive.
+    A loop that waits for a file, a port or a URL is left alone: it usually ends.
+    """
+    for loop in WAIT_LOOP.finditer(cmd):
+        if in_quotes(cmd, loop.start()):
+            continue
+        condition, rest = loop[2], cmd[loop.end():]
+        if (ALWAYS[loop[1]].fullmatch(condition) and re.search(r"\bsleep\b", rest)
+                and not WAIT_EXIT.search(cmd)):
+            out.append(ENDLESS_WAIT)
+        if WAIT_LIMIT.search(condition) or (WAIT_LIMIT.search(rest) and WAIT_EXIT.search(rest)):
+            continue
+        for call in re.finditer(r"\bpgrep\s", condition):
+            after = condition[call.end():]
+            flags, pattern = search_pattern(call_words(after), "FGPUdgtu")
+            if ("f" in flags and not set(flags) & set("xPgtF")
+                    and not re.search(r"\|\s*grep\s+-\w*v", after)
+                    and finds_itself(pattern, flags, whole)):
+                out.append(SELF_WAIT)
+        listing = re.search(r"\bps\s+([^|;&]*)\|([\s\S]*)", condition)
+        if (listing and re.search(r"(?:^|\s)-\w*[ef]|^\w*[au]\w*(?:\s|$)|\b(?:args|command)\b", listing[1])
+                and not re.search(r"(?:^|\s)-\w*p\b", listing[1])
+                and not re.search(r"grep\s+-\w*v", listing[2])):
+            grep = re.search(r"\b[ef]?grep\s", listing[2])
+            if grep:
+                flags, pattern = search_pattern(call_words(listing[2][grep.end():]), "ABCDdefm")
+                if finds_itself(pattern, flags, whole):
+                    out.append(SELF_WAIT)
+
+
 def problems(cmd, depth=0):
     out = []
     raw = []
@@ -385,6 +506,10 @@ def problems(cmd, depth=0):
                 elif program in PYTHONS and python_kill(body):
                     out.append("Python runs a process kill with an unsafe target.")
     check_lookups("".join(raw), out)
+    if SETTINGS["block_wait_loops"] and depth < 3:
+        check_wait_loops("".join(raw), cmd, out)
+        if any(not in_quotes(cmd, m.start()) for m in re.finditer(r"(?<![&<>|\\])&(?![&>\d-])", cmd)):
+            out = [found for found in out if found != ENDLESS_WAIT]  # something here runs in the background
     return list(dict.fromkeys(out))
 
 
@@ -395,9 +520,13 @@ def evaluate(tool_name, tool_input, cwd, harness):
     if SETTINGS["allow_inline_override"] and re.match(r"^\s*PKILL_GUARD_OK=1(?:\s|$)", command):
         return "none", ""
     found = problems(command)
+    if harness != "claude" or tool_input.get("run_in_background"):
+        # Codex and agy keep a long command running beside the chat, so an open loop blocks nothing there.
+        found = [item for item in found if item != ENDLESS_WAIT]
     if not found:
         return "none", ""
-    reason = " ".join(found) + " " + FIX
+    fixes = [WAIT_FIX.get(item, FIX) for item in found]
+    reason = " ".join([*found, *dict.fromkeys(fixes)])
     if SETTINGS["allow_inline_override"] and SETTINGS["mention_override"]:
         reason += " Prefix the command with PKILL_GUARD_OK=1 to override this check."
     return "deny", reason

@@ -13,12 +13,16 @@ GROUP = "agent-guards"
 
 
 def registration():
-    runner = Path(__file__).resolve().parents[1] / "scripts" / "run_all.py"
-    return {"PreToolUse": [{"matcher": "run_command", "hooks": [{
-        "type": "command",
-        "command": "python3 " + shlex.quote(str(runner)) + " --harness agy",
-        "timeout": 15,
-    }]}]}
+    scripts = Path(__file__).resolve().parents[1] / "scripts"
+
+    def run(script, matcher):
+        return [{"matcher": matcher, "hooks": [{
+            "type": "command",
+            "command": "python3 " + shlex.quote(str(scripts / script)) + " --harness agy",
+            "timeout": 15,
+        }]}]
+
+    return {"PreToolUse": run("run_all.py", "run_command"), "PostToolUse": run("mask_secrets.py", "*")}
 
 
 def write_hooks(path, hooks):

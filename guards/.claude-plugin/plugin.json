@@ -1,7 +1,7 @@
 {
   "name": "agent-guards",
-  "version": "1.0.0",
-  "description": "Pre-tool checks that stop an agent from printing secrets, deleting protected folders, killing unrelated processes, pushing the wrong branch, and reading huge files whole. Claude Code and Codex; Antigravity through an installer.",
+  "version": "1.1.0",
+  "description": "Checks before an agent runs a shell command or reads a file: stops it from printing secrets, deleting protected folders, killing unrelated processes, pushing the wrong branch, and reading huge files whole. Optional and off by default: mask keys in tool output (Claude Code and Antigravity) and refuse wait loops that never end. For Claude Code and Codex, and Antigravity through an installer.",
   "author": {
     "name": "Alec Foster",
     "url": "https://www.alecfoster.com"

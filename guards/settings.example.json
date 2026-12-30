@@ -20,11 +20,15 @@
     "help_suffix": "",
     "on_error": "none"
   },
+  "mask_secrets": {
+    "mask_environment_values": true
+  },
   "pkill_guard": {
     "product": "",
     "help_suffix": "",
     "mention_override": true,
     "allow_inline_override": true,
+    "block_wait_loops": false,
     "on_error": "none"
   },
   "rm_guard": {

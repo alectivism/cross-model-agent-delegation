@@ -16,7 +16,7 @@ except ImportError:
 
 # BEGIN SETTINGS
 SETTINGS = {
-    "source_tag": "guards-v1.0.0",
+    "source_tag": "guards-v1.1.0",
     "product": "",
     "help_suffix": "",
     "load_user_config": True,

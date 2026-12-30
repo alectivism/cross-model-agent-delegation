@@ -236,6 +236,81 @@ DOC
             ("kill -TERM $(pgrep -n worker)", "deny"),
         ])
 
+    SELF_WAITS = [
+        "while pgrep -f 'some text'; do sleep 5; done",
+        'while pgrep -f "run.py go" >/dev/null; do sleep 5; done; tail -3 run.log',
+        'while pgrep -qf "label a_1"; do sleep 5; done',
+        "while pgrep -f run2.py >/dev/null\ndo\n  sleep 4\ndone",
+        'until ! pgrep -f "gh pr checks 76" >/dev/null; do sleep 15; done; tail -6 out',
+        'until [ -s out.md ] || ! pgrep -f "report.sh -C /x" >/dev/null; do sleep 15; done',
+        'while [ -n "$(pgrep -f job.py)" ]; do sleep 5; done',
+        "while pgrep -u maya -f job.py; do sleep 5; done",
+        'PAT=job.py; while pgrep -f "$PAT"; do sleep 5; done',
+        "while ps aux | grep job.py >/dev/null; do sleep 5; done",
+        'while ps -ax -o command | grep -q "job.py run"; do sleep 5; done',
+        "bash -c 'while pgrep -f job.py; do sleep 5; done'",
+        "nohup zsh -c 'until ! pgrep -f job.py; do sleep 5; done' &",
+        "bash <<'E'\nwhile pgrep -f job.py; do sleep 5; done\nE",
+    ]
+    ENDLESS = [
+        "while true; do curl -s localhost:3000; sleep 5; done",
+        "while :; do date\nsleep 1\ndone",
+        "until false; do sleep 60; done",
+        "while [ 1 ]; do git fetch; sleep 30; done; echo never",
+        "bash -c 'while true; do sleep 5; done'",
+    ]
+    WAITS_THAT_END = [
+        "while pgrep -f '[j]ob.py' >/dev/null; do sleep 5; done",
+        'while ps aux | grep "[j]ob.py" >/dev/null; do sleep 5; done',
+        "while ps aux | grep job.py | grep -v grep >/dev/null; do sleep 5; done",
+        "while pgrep -x node >/dev/null; do sleep 5; done",
+        "while pgrep vite; do sleep 1; done",
+        "while pgrep -P 4242 -f job.py; do sleep 5; done",
+        "while kill -0 4242 2>/dev/null; do sleep 5; done; pgrep -f job.py",
+        "while ps -p 4242 -o command= | grep -q job.py; do sleep 5; done",
+        "end=$((SECONDS+540)); until [ $SECONDS -ge $end ] || ! pgrep -f job.py >/dev/null; do sleep 5; done",
+        "i=0; while [ $i -lt 60 ] && pgrep -f job.py; do i=$((i+1)); sleep 5; done",
+        "i=0; while pgrep -f job.py; do i=$((i+1)); [ $i -gt 60 ] && break; sleep 5; done",
+        "i=0; while pgrep -f job.py; do for f in a b; do cat $f; done; i=$((i+1)); [ $i -gt 60 ] && break; sleep 5; done",
+        "timeout 600 bash -c 'while pgrep -f job.py; do sleep 5; done'",
+        'W=/tmp/x; while pgrep -f "$UNKNOWN"; do sleep 5; done',
+        "pgrep -f job.py | while read p; do ps -o comm= -p $p; done",
+        'git commit -m "guard: block while pgrep -f x; do sleep 1; done loops"',
+        "cat > n.md <<'E'\nwhile pgrep -f x; do sleep 1; done\nwhile true; do sleep 1; done\nE",
+        "while true; do curl -sf localhost:3000 && break; sleep 5; done",
+        "while true; do for f in a b; do cat $f; done; [ -s out ] && exit 0; sleep 5; done",
+        "timeout 60 bash -c 'while true; do sleep 5; done'",
+        "while true; do date; sleep 1; done | head -5",
+        "while true; do date; sleep 60; done > log 2>&1 &",
+        "(while true; do date; sleep 60; done) & echo started",
+        "until [ -f done.txt ]; do sleep 5; done",
+        "until curl -sf localhost:3000; do sleep 1; done",
+        "while read -r line; do echo $line; sleep 1; done < file",
+        "# while true; do sleep 1; done\necho hi",
+    ]
+
+    def test_wait_loops_are_off_by_default(self):
+        self.check_cases(pkill, ".", [(command, "none") for command in self.SELF_WAITS + self.ENDLESS])
+
+    def test_wait_loops(self):
+        with patch.dict(pkill.SETTINGS, block_wait_loops=True):
+            self.check_cases(pkill, ".", [(command, "deny") for command in self.SELF_WAITS + self.ENDLESS])
+            self.check_cases(pkill, ".", [(command, "none") for command in self.WAITS_THAT_END])
+            self.check_cases(pkill, ".", [("pkill worker", "deny"), ("kill 123", "none")])
+            for command in self.SELF_WAITS:
+                _, reason = pkill.evaluate("Bash", {"command": command}, ".", "claude")
+                self.assertIn("kill -0 <pid>", reason)
+                self.assertNotIn("Stop only a PID", reason)
+            for command in self.ENDLESS:
+                with self.subTest(command=command):
+                    background = {"command": command, "run_in_background": True}
+                    self.assertEqual(pkill.evaluate("Bash", background, ".", "claude")[0], "none")
+                    self.assertEqual(pkill.evaluate("Bash", {"command": command}, ".", "codex")[0], "none")
+            both = "pkill worker; while true; do sleep 1; done"
+            _, reason = pkill.evaluate("Bash", {"command": both}, ".", "claude")
+            self.assertIn("Stop only a PID", reason)
+            self.assertIn("Add a limit", reason)
+
     def test_explanations_do_not_echo_input(self):
         _, reason = pkill.evaluate("Bash", {"command": "pkill private-pattern"}, ".", "claude")
         self.assertIn("PKILL_GUARD_OK=1", reason)
