@@ -1,76 +1,85 @@
 ---
 name: session-control
-description: Run slash commands in this Claude Code session yourself through its cmux pane. Use to compact at a good moment (a CONTEXT line appears, or the user says "compact"), to move this conversation to another Claude login (an ACCOUNTS line shows switch=<name>, or "switch accounts"), or to turn an MCP server on or off mid-session. Requires cmux.
+description: Run slash commands in this Claude Code session yourself, through its cmux pane. Use to compact at a good moment (a CONTEXT line appears, or the user says "compact"), to run a command such as /effort right after a compaction, to move this conversation to another Claude login (an ACCOUNTS line suggests a switch, or "switch accounts"), or to turn an MCP server on or off mid-session. Needs cmux on macOS.
 ---
 
-# Session control: compact, switch logins and toggle MCP servers yourself
+# Session control: compact, switch logins and turn MCP servers on or off
 
-Claude can't run slash commands. [cmux](https://github.com/manaflow-ai/cmux) can type them into this session's pane once the turn ends. `${CLAUDE_SKILL_DIR}/scripts/session_ctl.py` does that: it waits for an idle prompt, types the command, waits for it to finish, and logs to `~/.claude/state/session-ctl.log`. `cmux send` refuses while the user has unsubmitted text in the prompt or a dialog open; the script waits and retries instead of typing over them. An unreadable pane counts as busy.
+Claude can't run slash commands. [cmux](https://github.com/manaflow-ai/cmux), a terminal app for macOS, can type them into this session's pane once the turn ends. `${CLAUDE_SKILL_DIR}/scripts/session_ctl.py` does that. Outside cmux (`$CMUX_SURFACE_ID` is unset), tell the user the exact commands to type instead. Other agents: read `${CLAUDE_SKILL_DIR}` as this skill's folder.
 
-Requires cmux (`$CMUX_SURFACE_ID` set). Outside cmux, tell the user the exact commands to type instead.
+It types into the user's own terminal, so it is careful:
 
-The script finds this session on its own: the claude process (`$CMUX_CLAUDE_PID`, else the nearest `claude` parent), the session id (from that process's `--resume`/`--session-id`, else the newest transcript for this directory), and the context size (last main-thread turn's input, cache-read and cache-creation tokens in the transcript). `session_ctl.py ctx` prints the context in k tokens.
+- It types only while the Claude process that started it is alive, in front in its pane, idle, and still in the same conversation. It checks that again before every keystroke.
+- It never types over text the user is writing or into a dialog. It waits, and gives up after a while.
+- It reads the prompt box after typing and presses Enter only when the box holds exactly its command.
+- A Claude started by another Claude can't use it to type into its parent's pane.
+- When it isn't sure, it stops and writes the reason to `~/.claude/state/session-ctl.log`. Read that file after a failure.
+
+`session_ctl.py ctx` prints the context size in k tokens. `session_ctl.py <command> --help` lists every option.
 
 ## Compact at a natural break
 
-Automatic compaction fires when the window is nearly full, which is often mid-task. Add the hook so you get a signal earlier:
+Claude Code compacts by itself when the window is nearly full, often in the middle of a task. This hook gives an earlier signal. Add it to `~/.claude/settings.json` with the real path of the script:
 
 ```json
-"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python3 ~/.claude/skills/session-control/scripts/ctx-hint.py"}]}]
+"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python3 /path/to/session-control/scripts/ctx-hint.py"}]}]
 ```
 
-It stays silent below 250k (`CTX_HINT_K`); at 250k or more it adds `CONTEXT <n>k (>=250k): compact at the next natural break` to the turn. When that line is present, decide at the **end** of your turn:
+Below 250k tokens it says nothing (`CTX_HINT_K` changes that). From 250k it adds `CONTEXT <n>k (>=250k): compact at the next natural break` to the turn. Then decide at the **end** of your turn:
 
-- **Compact** when work just reached a natural break: a deliverable is done or committed, the next request is a new topic, or you are handing back for review.
-- **Don't** compact mid-task: mid-debugging, while exact strings, line numbers or tool output are still needed, or while subagents or background jobs will still report back.
-- Right after a compaction the context reads low and the hook goes quiet. Don't compact again until it speaks.
+- **Compact** when the work just reached a natural break and more work follows: something is finished or committed, or the next request is a new topic.
+- **Don't** in the middle of debugging, while you still need exact strings, line numbers or tool output, or while subagents or background jobs will still report back. Don't when the conversation is over either.
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/session_ctl.py --detach compact --focus "<what the summary must keep>"
+python3 ${CLAUDE_SKILL_DIR}/scripts/session_ctl.py --detach compact --focus "<what the summary must keep>" [--then "/effort high"]
 ```
 
-`--focus` becomes the `/compact` instructions. Always write one: number the open threads, and name file paths, IDs, decisions and anything waiting on the user's go. In your reply, add one line saying you are compacting now, so the user expects a short wait. The script skips the compaction if context is already under `--min-k` (default 250).
+- **Always write a focus.** Number the open threads and name the files, ids, decisions and anything that waits on the user. One line, at most 1,300 characters. If it needs more, write it to a file and name the file.
+- **`--then`** types one slash command after the compaction. That is a good moment to change the effort, because the prompt cache is rebuilt anyway. `/effort` also saves the level as the default for new sessions.
+- **It skips** when the context is under `--min-k` (default 250), when this pane was compacted in the last 45 minutes (`--force` overrides), and when nothing could be typed for 5 minutes (`--expire`): by then the conversation has moved on.
+- Say in your reply that you are compacting now, then end the turn. The command can't run until you do.
 
 ## Move this conversation to another login
 
-Pairs with the `claude-accounts` skill, which gives each extra login a `claude-<name>` launcher. Use it when the ACCOUNTS line shows `switch=<name>` or the user asks to switch.
+The `claude-accounts` skill gives each extra login a `claude-<name>` launcher. Use this when the ACCOUNTS line shows `switch=<name>` or the user asks.
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/session_ctl.py --detach switch personal [--work-closed] [--continue "<next step>"] [--verify "<regex>"]
+python3 ${CLAUDE_SKILL_DIR}/scripts/session_ctl.py --detach switch personal [--continue "<first message>"] [--work-closed] [--focus "..."]
 ```
 
-- `--detach` is required: the Bash call returns at once so your turn can end and the prompt can go idle, and the script survives `/exit`.
-- **Compact decision (`--compact auto`):**
-  - Under 200k: skip it. A bare session already carries about 110k of system prompt and tool definitions, so there's little to save and the user doesn't wait.
-  - 200k or more: compact **before** the switch, while the prompt cache is warm on the current login, so the new login doesn't pay to re-read the full transcript uncached.
-  - `--work-closed` when the current login has no quota left: the compaction runs **after** the switch, on the new login.
-  - Override with `--compact before|after|no` and `--min-k`.
-- **Steps:**
-  1. Optional `/compact`.
-  2. `/exit`, then wait for the claude process to end.
-  3. Type `claude-<name> --resume <session id> <original flags>` at the shell. Flags come from cmux's record of the launch command (`--flags` overrides), shell-quoted. The switch refuses to guess the session: if the process args carry no session id, pass `--session <id>`. `switch main` relaunches plain `claude`.
-  4. Wait for the idle prompt. With `--verify`, check the screen matches a regex, such as your statusline's account label; on a mismatch it stops before any compaction or continue message. Without it, the log says to confirm with `/status`.
-- `--continue "<text>"` is sent as the first message after the resume. Use it only when work is unfinished and the user expects you to keep going. Leave it out when your turn ended on a question.
-- In the reply that triggers the switch, say in one line that you are moving to the other login and whether you'll compact. Then end the turn: this session is about to exit.
+`switch main` goes back to plain `claude`. What happens after your turn ends:
 
-## Turn an MCP server on or off mid-session
+1. It compacts if the context is 200k or more. A smaller one isn't worth the wait. It compacts before the move, while this login still has the conversation in its cache, or after it with `--work-closed`, when this login has no usage left. `--compact before|after|no` and `--min-k` override that.
+2. It types `/exit` and waits until Claude has ended.
+3. It starts `claude-<name> --resume <session id>` in the same pane, with the flags this session was started with (`--flags` overrides).
+4. **Claude Code asks the user whether the conversation may continue on the other account**, because that account then gets the whole history, and its organization's admins may be able to read it. The script waits up to 15 minutes for the answer. It never answers. Tell the user the question is coming.
+5. It sends the first message, if you gave one.
 
-Editing `~/.claude.json` does not load a server into a running session; `/mcp enable <name>` does.
+- **First message:** `--continue`, or `--continue-stdin` for a long one, takes any length and any line breaks. It travels in a file and arrives as written. After a compaction on the new login, or with `--verify`, a long message arrives as a line that names the file. Give one only when work is unfinished and the user expects you to go on.
+- **It refuses while a background task or a subagent of this session runs**, because `/exit` would end it. Wait for it, or pass `--allow-live-tasks` when losing it is fine. It notices subagents that wrote something in the last 2 minutes; check yourself that no quieter one is still working.
+- **`--verify "<regex>"`** checks the reopened screen, for example for your statusline's account label, before anything else is sent.
+- In the reply that starts a switch, say that you are moving to the other login, then end the turn.
+
+## Turn an MCP server on or off
+
+Editing `~/.claude.json` doesn't load a server into a running session. `/mcp enable <name>` does.
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/session_ctl.py mcp enable "<server name>"
 ```
 
-Run it with Bash `run_in_background` so Claude Code re-invokes you when it finishes. The log shows the `/mcp` result; then load the server's tools through tool search.
+Run it with Bash `run_in_background`, so that Claude Code wakes you when it is done. The log shows what `/mcp` answered. Then load the server's tools through tool search.
 
-## Failure modes
+## When it stops
 
-Read the log after a failure.
+| In the log | What it means |
+|---|---|
+| `compact skipped: ...` | the reason follows; nothing was typed |
+| `nothing was typed` | the session stayed busy, a dialog was open, or the user was typing |
+| `the prompt box does not show exactly ...` | the command is in the prompt box, but Enter was not pressed. Tell the user to clear it |
+| `still running 60s after /exit` | the conversation is still on the old login; the screen says why |
+| `the shell did not take the command` | Claude has ended. Give the user the command from the log to paste |
+| `did not open on the other login` | the same: the log holds the command to try by hand |
+| `The message is kept in ...` | the first message was not sent; the file holds it |
 
-- `timed out waiting for an idle prompt`: the session stayed busy.
-- `prompt stayed busy with typed text`: the user was typing for about 10 minutes, and nothing was sent.
-- `still running 60s after /exit`: the exit didn't happen, so the session is still on the old login. Say so next turn.
-- `resume failed`: the launcher wasn't found or the session id didn't resolve. The pane is at a shell prompt; tell the user the resume command.
-- `--verify did NOT match`: the resume ran, but the screen didn't show the expected account, so nothing else was sent. Check the pane.
-
-Tests (offline, no cmux or network): `python3 -m unittest discover -s tests`.
+Tested on Claude Code 2.1.358 and cmux 0.65.2, 2026-12-30: compact with a long focus and `--then`, a switch in both directions, a first message with line breaks and quotes, and the refusal while a background task ran. Offline tests: `python3 -m unittest discover -s ${CLAUDE_SKILL_DIR}/tests`.

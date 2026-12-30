@@ -10,9 +10,9 @@
 # resolves the tier by model FAMILY against Codex's live catalog
 # ($CODEX_HOME/models_cache.json, refreshed on every codex run), newest
 # generation first, so a new release is picked up automatically:
-#   frontier  newest Astra  (2026-09-22: gpt-6-astra)  biggest, several times Sol's usage per call
-#   standard  newest Sol    (2026-09-22: gpt-6-sol)    everyday workhorse
-#   fast      newest Luna   (2026-09-22: gpt-6-luna)   cheap leaf MODEL. A model
+#   frontier  newest Astra  (2026-12-30: gpt-6.3-astra)  strongest; 4x Sol's usage per token
+#   standard  newest Sol    (2026-12-30: gpt-6.2-sol)    everyday workhorse
+#   fast      newest Luna   (2026-12-30: gpt-6-luna)     cheap leaf MODEL. A model
 #             choice, not a speed setting; nothing to do with --priority.
 #
 # Task classes (tier / effort / sandbox). Astra is reserved for judgment calls
@@ -36,12 +36,14 @@
 #                   heavier on quota than a single call; opt-in only via `--effort ultra`.
 #   --model <slug>  pin an explicit catalog slug for this call (A/B runs,
 #                   reproducing an old result). Caller must state why.
-#   --priority      request the PRIORITY ("Fast") service tier. Bills 2x included
-#                   usage on GPT-6.2 Astra/Sol and 2.5x on older models (2x on
-#                   purchased credits); about 1.5x speed on GPT-6.2 Astra (2026-12-06).
-#                   Unrelated to the `fast` MODEL tier (luna). Off by default.
-#                   Default is service_tier="default" to conserve quota.
+#   --priority      request the PRIORITY ("Fast") service tier: quicker answers for
+#                   more of your plan. Uses 2x the included usage on GPT-6.3 Astra
+#                   and GPT-6.2 Astra/Sol, 2.5x on older models (OpenAI's Codex
+#                   pricing page, 2026-12-30). Unrelated to the `fast` MODEL tier.
+#   --standard      the normal service tier. This is the default; the flag is for
+#                   one call when CODEX_PRIORITY=1 is set.
 #   --write         force workspace-write sandbox
+#   --verbosity <v> low|medium|high: length of the answer (default: the model's own)
 #   --web           enable live built-in web search
 #   --apps <a,b>    enable only these ChatGPT connectors and their read-only tools
 #                   match by connector name, namespace or ID (requires jq)
@@ -58,7 +60,18 @@
 #   --resume <id>   continue that Codex conversation (codex exec resume); prints
 #                   SESSION again. Keep the class and -C of the first call. Needs jq.
 #
-# Headless by default (verified 2026-12-13 on codex-cli 0.177.4).
+# Environment, all optional:
+#   CODEX_PRIORITY=1     use the priority service tier unless a call says --standard
+#   CODEX_QUOTA_GATE=1   ask quota.py first: when the Codex week is on pace to run out
+#                        (TIGHT) or nearly gone (CLOSED), send nothing and exit 3
+#   CODEX_ALLOW_TIGHT=1  run this call anyway
+#   CODEX_FRONTIER_FAMILY, CODEX_STANDARD_FAMILY, CODEX_FAST_FAMILY, CODEX_MODEL
+#                        change what the tiers resolve to (see codex-models.sh)
+#
+# Read-only runs work in any folder. A run that can write needs a git repository
+# (Codex's own rule), because git is how you undo its edits.
+#
+# Headless by default (verified 2026-12-30 on codex-cli 0.180.0).
 # --ignore-user-config drops configured MCP servers and plugins, but apps,
 # bundled plugin servers, computer/browser use and web search need explicit
 # disables. --web and --apps opt in to web search and named connectors only.
@@ -71,9 +84,10 @@
 #   0  success
 #   1  Codex run failed
 #   2  usage or local setup error
-#   3  could not confirm Codex is headless
+#   3  nothing was sent: Codex could not be confirmed headless, or the quota gate said no
 
 set -euo pipefail
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}"; exit 0 ;; esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODELS="$HERE/codex-models.sh"
@@ -83,6 +97,7 @@ die() { echo "codex-run: $*" >&2; exit 2; }
 die3() {
   printf 'codex-run: HEADLESS CHECK FAILED: %s\n' "$*" >&2
   if [ -n "${FEATURE_ERRORS:-}" ]; then printf '%s\n' "$FEATURE_ERRORS" >&2; fi
+  echo "codex-run: nothing was sent to Codex." >&2
   exit 3
 }
 
@@ -91,6 +106,23 @@ die3() {
 no_keys() {
   ( for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
     exec "$@" ) </dev/null
+}
+
+# The feature checks need no model, but the npm launcher starts Node for each one.
+# When a native binary of the same package sits behind it, use that: about 0.1 s
+# instead of seconds. cmux puts its own `codex` shim first on PATH; look past it.
+probe_bin() {
+  local found real native
+  found="$(PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v 'cmux-cli-shims' | paste -sd: -)" command -v codex || true)"
+  [ -n "$found" ] || { echo codex; return 0; }
+  real="$(readlink -f "$found" 2>/dev/null || echo "$found")"
+  case "$real" in
+    *.js) for native in "$(dirname "$real")"/../node_modules/@openai/codex-*/vendor/*/bin/codex \
+                        "$(dirname "$real")"/../../codex-*/vendor/*/bin/codex; do
+            if [ -x "$native" ]; then echo "$native"; return 0; fi
+          done ;;
+  esac
+  echo "$found"
 }
 
 CODEX_HOME_DIR="${CODEX_HOME:-$HOME/.codex}"
@@ -112,12 +144,13 @@ if [ "${1:-}" = "--list-apps" ]; then
 fi
 
 usage() {
-  die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority] [--verbosity V] [--ctx-mgmt] [--write] [--web] [--apps a,b] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] [--] \"<prompt>\""
+  die "usage: codex-run.sh <commit|implement|explore|ingest|review|hardest|prose> [--escalate] [--effort E] [--model SLUG] [--priority | --standard] [--verbosity V] [--ctx-mgmt] [--write] [--web] [--apps a,b] [-C dir] [-o file] [--schema file] [--img file]... [--session | --resume id] [--] \"<prompt>\""
 }
 [ $# -ge 2 ] || usage
 
 CLASS="$1"; shift
-ESCALATE=0 WRITE=0 WEB=0 APPS="" PRIORITY=0 CTX_MGMT=0 VERBOSITY="" DIR="" OUT="" EFFORT_OVERRIDE="" MODEL_OVERRIDE="" SCHEMA=""
+[ "${CODEX_PRIORITY:-0}" = 1 ] && PRIORITY=1 || PRIORITY=0
+ESCALATE=0 WRITE=0 WEB=0 APPS="" CTX_MGMT=0 VERBOSITY="" DIR="" OUT="" EFFORT_OVERRIDE="" MODEL_OVERRIDE="" SCHEMA=""
 IMAGES=()
 SESSION=0 RESUME=""
 END_OPTIONS=0
@@ -130,6 +163,7 @@ while [ $# -gt 0 ]; do
     --model)     [ $# -ge 3 ] || die "--model needs a value and a prompt"
                  MODEL_OVERRIDE="$2"; shift 2 ;;
     --priority)  PRIORITY=1; shift ;;
+    --standard)  PRIORITY=0; shift ;;
     --fast-tier) PRIORITY=1
                  echo "codex-run: --fast-tier is now --priority (it selects the PRIORITY SERVICE TIER, not the fast/luna model tier)" >&2
                  shift ;;
@@ -179,6 +213,15 @@ case "$CLASS" in
   *) die "unknown task class: $CLASS" ;;
 esac
 
+if [ "${CODEX_QUOTA_GATE:-0}" = 1 ] && [ "${CODEX_ALLOW_TIGHT:-0}" != 1 ]; then
+  GATE="$(python3 "$HERE/quota.py" state codex 2>/dev/null || true)"
+  case "$GATE" in
+    TIGHT*|CLOSED*)
+      echo "codex-run: nothing was sent, because Codex is ${GATE}: use another model for this one, or set CODEX_ALLOW_TIGHT=1 to run it anyway." >&2
+      exit 3 ;;
+  esac
+fi
+
 if [ "$ESCALATE" = 1 ]; then
   case "$CLASS" in
     commit)    TIER=fast;     EFFORT=medium ;;
@@ -227,10 +270,8 @@ fi
 SERVICE_TIER="default"
 if [ "$PRIORITY" = 1 ]; then
   SERVICE_TIER="priority"
-  # 2x included usage on GPT-6.2, 2.5x on older models (2x purchased credits);
-  # OpenAI documents about 1.5x speed on GPT-6.2 Astra.
-  # Rarely worth it for delegated background work, so it must be asked for explicitly.
-  echo "codex-run: WARNING --priority bills 2x-2.5x subscription usage, depending on the model" >&2
+  # Rarely worth it for background work, so it has to be asked for.
+  echo "codex-run: WARNING the priority service tier uses 2x to 2.5x of your plan's usage, depending on the model" >&2
 fi
 
 # --strict-config makes codex REJECT unknown -c keys instead of ignoring them.
@@ -245,16 +286,19 @@ fi
 # -c 'mcp_servers={}' is a no-op: TOML table overrides MERGE, verified via
 # `codex mcp list` 2026-07-15.
 # Auth still resolves via CODEX_HOME. Everything config.toml provided (model,
-# effort, sandbox, service_tier) is re-pinned explicitly below. service_tier
-# matters: the catalog marks every model default_service_tier="priority"
-# ("Fast: 2x speed, increased usage"), which --ignore-user-config would let
-# through and burn quota at ~2x.
+# effort, sandbox, service_tier) is re-pinned explicitly below. service_tier is
+# pinned because the catalog can carry a default_service_tier of its own: until
+# late 2026 it said "priority" for every model, which spends 2x the usage.
+# approval_policy: nobody is there to approve anything. "never" means a command the
+# sandbox blocks simply fails. Since 0.180.0 exec's own default sends such a command
+# to an automatic reviewer in write runs, which can let it out of the sandbox.
 # multi_agent_v2 flags: v2-parent models (astra, sol, terra per the catalog's
 # multi_agent_version) get "collab" spawn tools that HIDE model/reasoning_effort
 # by default (openai/codex#31814); these restore them so an orchestrator can
 # route leaves. Verified on sol 2026-07-16.
-# Disable the cmux computer-use MCP injection on both probes and the run.
-export CMUX_COMPUTER_USE_MCP_DISABLED=1
+# Under cmux: no computer-use MCP injection on the probes or the run, and no session
+# hooks (they file a delegated run under the tab of the chat that started it, and rename it).
+export CMUX_COMPUTER_USE_MCP_DISABLED=1 CMUX_CODEX_HOOKS_DISABLED=1
 HEADLESS=()
 WANT_APPS_STATE=false
 if [ -z "$APPS" ]; then
@@ -307,11 +351,13 @@ fi
 probe_features() {
   local errors status=0
   errors="$(mktemp "${TMPDIR:-/tmp}/codex-features.XXXXXX")" || die3 "could not allocate feature probe output"
-  FEATURES="$(no_keys codex features list "$@" 2>"$errors")" || status=$?
+  FEATURES="$(no_keys "$PROBE_BIN" features list "$@" 2>"$errors")" || status=$?
   FEATURE_ERRORS="$(<"$errors")"
   rm -f -- "$errors"
   return "$status"
 }
+command -v codex >/dev/null || die "codex is not installed: npm install -g @openai/codex, then codex login"
+PROBE_BIN="$(probe_bin)"
 probe_features || die3 "could not run codex features list"
 for f in apps plugins; do
   awk -v f="$f" '$1 == f { found=1 } END { exit !found }' <<<"$FEATURES" \
@@ -338,6 +384,7 @@ if [ -z "$OUT" ]; then
 fi
 ARGS=(exec --ignore-user-config --strict-config -m "$MODEL"
   -c "model_reasoning_effort=\"$EFFORT\""
+  -c 'approval_policy="never"'
   -c "service_tier=\"$SERVICE_TIER\""
   -c 'features.multi_agent_v2.hide_spawn_agent_metadata=false'
   -c 'features.multi_agent_v2.tool_namespace="agents"'
@@ -362,6 +409,9 @@ if [ "${#IMAGES[@]}" -gt 0 ]; then
   for img in "${IMAGES[@]}"; do ARGS+=("--image=$img"); done
 fi
 [ -n "$DIR" ] && ARGS+=(-C "$DIR")
+# Codex won't start outside a git repository. A read-only run can't change anything,
+# so it may; a run that can write keeps the check.
+[ "$SANDBOX" = read-only ] && ARGS+=(--skip-git-repo-check)
 # --json streams events to stdout, where the thread.started event carries the
 # session ID; the final message still goes to the -o file. `resume <id>` must be
 # the last thing before the prompt.
@@ -406,6 +456,9 @@ if [ "$SESSION" = 1 ]; then
   fi
 else
   run_codex >&2 || STATUS=$?
+fi
+if [ "${CODEX_QUOTA_GATE:-0}" = 1 ]; then  # this call moved the meter: refresh it for the next one
+  ( python3 "$HERE/quota.py" refresh codex >/dev/null 2>&1 </dev/null & ) || true
 fi
 if [ "$STATUS" != 0 ]; then
   if [ ! -s "$OUT" ]; then

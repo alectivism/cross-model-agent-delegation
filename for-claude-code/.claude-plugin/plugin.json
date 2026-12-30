@@ -1,7 +1,8 @@
 {
   "name": "cross-model-delegation",
-  "description": "Delegate work from Claude Code to other model families: the Codex CLI (GPT-6 Astra, Sol, Luna, resolved from the live catalog) under seven pinned task classes, Gemini 4 Neon, Carbon and Helium through the Antigravity CLI for writing, a third opinion, the hardest reasoning and images, and Grok through the Grok Build CLI for a fourth opinion and live web and X research. Every wrapper supports follow-up sessions. Wrappers that own every flag, model-pinned agent templates, and an optional guard against raw CLI invocations. Also: a second Claude login side by side with shared configuration, and cmux-driven self-compaction and login switching.",
-  "version": "3.3.1",
+  "description": "Hands a task from Claude Code to Codex, to Gemini through the Antigravity CLI, to Grok, or to a second Claude login, on plans you already pay for, and reads the answer back. A script picks the model, effort and permissions for each task class. Also: a /jobs pane of running delegations, a quota check, model-pinned agent templates, and compaction and login switching under cmux.",
+  "version": "4.0.0",
+  "types": "./hooks/types/index.d.ts",
   "author": {
     "name": "Alec Foster",
     "url": "https://www.alecfoster.com"
