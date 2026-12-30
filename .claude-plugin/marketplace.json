@@ -1,28 +1,60 @@
 {
   "name": "cross-model-agent-delegation",
-  "description": "Deterministic delegation between Claude Code and the Codex CLI in both directions, plus Gemini 4 Neon and Carbon and Grok from Claude Code. Install the half that matches the CLI you drive, or both.",
-  "owner": { "name": "Alec Foster", "url": "https://www.alecfoster.com" },
+  "description": "Five plugins for Claude Code and Codex: hand a task to Codex, Gemini, Grok, or Claude and read the answer back, run your other agent chats from one chat, check an agent's risky commands before they run, and small additions to Claude Code's prompt.",
+  "owner": {
+    "name": "Alec Foster",
+    "url": "https://www.alecfoster.com"
+  },
   "plugins": [
     {
       "name": "cross-model-delegation",
-      "description": "Install in Claude Code. Routes worker tasks out to the Codex CLI (GPT-6 Astra, Sol, Luna), to Gemini 4 Neon, Carbon and Helium through the Antigravity CLI, and to Grok through the Grok Build CLI, runs a second Claude login side by side, and lets Claude compact and switch logins itself under cmux.",
-      "version": "3.3.1",
+      "description": "Hands a task from Claude Code to Codex, to Gemini through the Antigravity CLI, to Grok, or to a second Claude login, on plans you already pay for, and reads the answer back. A script picks the model, effort and permissions for each task class. Also: a /jobs pane of running delegations, a quota check, model-pinned agent templates, and compaction and login switching under cmux.",
+      "version": "4.0.0",
       "source": "./for-claude-code",
-      "author": { "name": "Alec Foster", "url": "https://www.alecfoster.com" }
+      "author": {
+        "name": "Alec Foster",
+        "url": "https://www.alecfoster.com"
+      }
     },
     {
       "name": "delegate-to-claude",
-      "description": "Install in Codex. Routes worker tasks out to the Claude Code CLI (Haiku 5.5, Sonnet 5.5, Opus 5.5).",
-      "version": "2.0.1",
+      "description": "Hands a task from Codex to the Claude Code CLI and reads the answer back. Six task classes pick the Claude model and effort, with follow-up conversations, a second Claude login, a spending limit, and an optional guard against raw CLI calls.",
+      "version": "2.1.0",
       "source": "./for-codex",
-      "author": { "name": "Alec Foster", "url": "https://www.alecfoster.com" }
+      "author": {
+        "name": "Alec Foster",
+        "url": "https://www.alecfoster.com"
+      }
     },
     {
       "name": "agent-guards",
-      "description": "Install in Claude Code or Codex. Pre-tool checks that stop an agent from printing secrets, deleting protected folders, killing unrelated processes, pushing the wrong branch, and reading huge files whole.",
-      "version": "1.0.0",
+      "description": "Checks before an agent runs a shell command or reads a file: stops it from printing secrets, deleting protected folders, killing unrelated processes, pushing the wrong branch, and reading huge files whole. Optional and off by default: mask keys in tool output (Claude Code and Antigravity) and refuse wait loops that never end. For Claude Code and Codex, and Antigravity through an installer.",
+      "version": "1.1.0",
       "source": "./guards",
-      "author": { "name": "Alec Foster", "url": "https://www.alecfoster.com" }
+      "author": {
+        "name": "Alec Foster",
+        "url": "https://www.alecfoster.com"
+      }
+    },
+    {
+      "name": "chat-orchestrator",
+      "description": "One chat that runs your other agent chats. It keeps the questions waiting on you, your standing rules, and the work in progress on disk, so they survive a compaction. With cmux on a Mac it also opens, messages, and closes chats in Claude Code, Codex, Antigravity, and Grok.",
+      "version": "1.0.0",
+      "source": "./chat-orchestrator",
+      "author": {
+        "name": "Alec Foster",
+        "url": "https://www.alecfoster.com"
+      }
+    },
+    {
+      "name": "prompt-extras",
+      "description": "Small additions to Claude Code: your last reply survives a compaction word for word, running background commands show above the prompt, and pasted images and text can be seen and edited.",
+      "version": "1.0.0",
+      "source": "./prompt-extras",
+      "author": {
+        "name": "Alec Foster",
+        "url": "https://www.alecfoster.com"
+      }
     }
   ]
 }

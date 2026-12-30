@@ -1,0 +1,64 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --quiet pyyaml
+      - run: python3 scripts/validate.py
+      - name: ShellCheck
+        run: git ls-files '*.sh' | xargs shellcheck --severity=warning
+
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, python: '3.9' }
+          - { os: ubuntu-latest, python: '3.12' }
+          - { os: macos-latest, python: '3.12' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Every test folder
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/run_tests.py
+
+  # Installs every plugin and skill from this commit into empty homes and checks that each one loads.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code @openai/codex
+      - run: python3 scripts/test_installs.py
+      # These also test the interface parts, which needs Claude Code.
+      - run: python3 -m unittest discover -s prompt-extras/tests
+      - run: claude plugin test for-claude-code
+      - run: claude plugin validate .

@@ -205,9 +205,12 @@ def money(value):
 
 
 def render_catalog(data):
+    """Tables for the README. Retired models stay in the catalog and out of the tables."""
     rows = []
     groups = defaultdict(list)
     for model in data["models"]:
+        if model["status"] == "retired":
+            continue
         slug = model["id"]
         name = model.get("name", slug)
         label = f"{name} (`{slug}`)" if name != slug else f"`{slug}`"
@@ -229,7 +232,11 @@ def render_catalog(data):
         for label, entry in entries:
             space = "" if entry["score_unit"] == "%" else " "
             score = f"{entry['score']:g}{space}{entry['score_unit']}"
-            cost = "n/a" if entry["cost_per_task"] is None else f"{entry['cost_per_task']:g} {entry['cost_unit']}"
+            cost = "n/a"
+            if entry["cost_per_task"] is not None:
+                currency, _, basis = entry["cost_unit"].partition(" ")
+                cost = (f"{money(entry['cost_per_task'])} {basis}" if currency == "USD"
+                        else f"{entry['cost_per_task']:g} {entry['cost_unit']}")
             results.append([label, entry["effort"] or "n/a", score, cost, entry["harness"] or "n/a",
                             f"[{entry['date']}]({entry['source_url']})"])
         benchmarks.extend([f"### {benchmark} {version}",

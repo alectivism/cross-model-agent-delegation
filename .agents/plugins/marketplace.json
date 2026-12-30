@@ -1,23 +1,59 @@
 {
   "name": "cross-model-agent-delegation",
-  "interface": { "displayName": "Cross-Model Agent Delegation" },
+  "interface": {
+    "displayName": "Cross-Model Agent Delegation"
+  },
   "plugins": [
     {
       "name": "delegate-to-claude",
-      "source": { "source": "local", "path": "./for-codex" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "description": "Hands a task from Codex to the Claude Code CLI and reads the answer back. Six task classes pick the Claude model and effort, with follow-up conversations, a second Claude login, a spending limit, and an optional guard against raw CLI calls.",
+      "source": {
+        "source": "local",
+        "path": "./for-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Developer Tools"
     },
     {
       "name": "cross-model-delegation",
-      "source": { "source": "local", "path": "./for-claude-code" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "description": "Hands a task from Claude Code to Codex, to Gemini through the Antigravity CLI, to Grok, or to a second Claude login, on plans you already pay for, and reads the answer back. A script picks the model, effort and permissions for each task class. Also: a /jobs pane of running delegations, a quota check, model-pinned agent templates, and compaction and login switching under cmux.",
+      "source": {
+        "source": "local",
+        "path": "./for-claude-code"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Developer Tools"
     },
     {
       "name": "agent-guards",
-      "source": { "source": "local", "path": "./guards" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "description": "Checks before an agent runs a shell command or reads a file: stops it from printing secrets, deleting protected folders, killing unrelated processes, pushing the wrong branch, and reading huge files whole. Optional and off by default: mask keys in tool output (Claude Code and Antigravity) and refuse wait loops that never end. For Claude Code and Codex, and Antigravity through an installer.",
+      "source": {
+        "source": "local",
+        "path": "./guards"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "chat-orchestrator",
+      "description": "One chat that runs your other agent chats. It keeps the questions waiting on you, your standing rules, and the work in progress on disk, so they survive a compaction. With cmux on a Mac it also opens, messages, and closes chats in Claude Code, Codex, Antigravity, and Grok.",
+      "source": {
+        "source": "local",
+        "path": "./chat-orchestrator"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Developer Tools"
     }
   ]

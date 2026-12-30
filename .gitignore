@@ -1,4 +1,9 @@
 __pycache__/
 *.pyc
 *.local.json
+node_modules/
+.claude-plugin/types/
+.DS_Store
 models/*.local.*
+# Claude Code writes this beside a plugin it develops or tests
+/*/tsconfig.json

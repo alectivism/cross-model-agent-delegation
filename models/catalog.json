@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-30",
   "models": [
     {
       "id": "claude-opus-5-6",
@@ -8,7 +8,7 @@
       "name": "Claude Opus 5.6",
       "family": "opus",
       "tier": "frontier",
-      "released": null,
+      "released": "2026-12-21",
       "first_seen": "2026-12-21",
       "status": "adopted",
       "access": [
@@ -26,7 +26,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-21"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -36,8 +36,81 @@
         "max"
       ],
       "context_tokens": 1000000,
-      "scores": [],
-      "notes": "Same price as 5.5. No benchmark scores recorded yet."
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "low",
+          "score": 59,
+          "score_unit": "index points",
+          "cost_per_task": 1.44,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "medium",
+          "score": 59,
+          "score_unit": "index points",
+          "cost_per_task": 1.62,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 61,
+          "score_unit": "index points",
+          "cost_per_task": 2.2,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "xhigh",
+          "score": 62,
+          "score_unit": "index points",
+          "cost_per_task": 3.48,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "max",
+          "score": 65,
+          "score_unit": "index points",
+          "cost_per_task": 11.54,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-6"
+        },
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-30",
+          "effort": null,
+          "score": 67.17,
+          "score_unit": "%",
+          "cost_per_task": 2.56,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Default Claude orchestrator documented by the kit. Same list price as 5.5."
     },
     {
       "id": "claude-opus-5-5",
@@ -61,7 +134,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -74,32 +147,32 @@
       "scores": [
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "low",
           "score": 32,
           "score_unit": "index points",
           "cost_per_task": 1.16,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-5"
         },
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "medium",
           "score": 45,
           "score_unit": "index points",
           "cost_per_task": 2.91,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+          "source_url": "https://artificialanalysis.ai/models/claude-opus-5-5"
         },
         {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 62.12,
           "score_unit": "%",
@@ -109,7 +182,7 @@
           "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
         }
       ],
-      "notes": "Default Claude orchestrator documented by the kit. Previously compared with Fable 5.1 on the vendor-published 478-task SWE-bench Pro subset."
+      "notes": "Previous kit generation. Still active in the API; Antigravity serves this version."
     },
     {
       "id": "claude-sonnet-5-6",
@@ -117,7 +190,7 @@
       "name": "Claude Sonnet 5.6",
       "family": "sonnet",
       "tier": "standard",
-      "released": null,
+      "released": "2026-12-21",
       "first_seen": "2026-12-21",
       "status": "adopted",
       "access": [
@@ -138,7 +211,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-21"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -148,8 +221,81 @@
         "max"
       ],
       "context_tokens": 1000000,
-      "scores": [],
-      "notes": "Same price as 5.5. No benchmark scores recorded yet."
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "low",
+          "score": 46,
+          "score_unit": "index points",
+          "cost_per_task": 0.56,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "medium",
+          "score": 49,
+          "score_unit": "index points",
+          "cost_per_task": 0.74,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 54,
+          "score_unit": "index points",
+          "cost_per_task": 1.42,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "xhigh",
+          "score": 57,
+          "score_unit": "index points",
+          "cost_per_task": 2.84,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-6"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "max",
+          "score": 59,
+          "score_unit": "index points",
+          "cost_per_task": 7.96,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-6"
+        },
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-30",
+          "effort": null,
+          "score": 62.63,
+          "score_unit": "%",
+          "cost_per_task": 1.85,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ],
+      "notes": "Same list price as 5.5."
     },
     {
       "id": "claude-sonnet-5-5",
@@ -173,7 +319,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -186,44 +332,44 @@
       "scores": [
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "low",
           "score": 23,
           "score_unit": "index points",
           "cost_per_task": 0.63,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra"
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
         },
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "medium",
           "score": 28,
           "score_unit": "index points",
           "cost_per_task": 0.94,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra"
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
         },
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "high",
           "score": 38,
           "score_unit": "index points",
           "cost_per_task": 1.98,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-sonnet-5-5-vs-gpt-6-3-astra"
+          "source_url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
         },
         {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 63.64,
           "score_unit": "%",
@@ -233,7 +379,7 @@
           "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
         }
       ],
-      "notes": "The September benchmark chart used a prerelease deployment with a structured-output bug fixed at launch."
+      "notes": "Previous kit generation. Still active in the API; Antigravity serves this version."
     },
     {
       "id": "claude-haiku-5-5",
@@ -259,7 +405,7 @@
         "per": "1M tokens",
         "notes": "Up to 100,000 input tokens. Above that threshold, rates are $0.50 / $2.50.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -272,20 +418,44 @@
       "scores": [
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "low",
           "score": 17,
           "score_unit": "index points",
           "cost_per_task": 0.18,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/glm-5-4-vs-claude-haiku-5-5"
+          "source_url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "medium",
+          "score": 22,
+          "score_unit": "index points",
+          "cost_per_task": 0.46,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "max",
+          "score": 34,
+          "score_unit": "index points",
+          "cost_per_task": 2.28,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
         },
         {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 35.86,
           "score_unit": "%",
@@ -323,7 +493,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://aistudio.google.com/docs/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -334,9 +504,45 @@
       "context_tokens": null,
       "scores": [
         {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "medium",
+          "score": 51,
+          "score_unit": "index points",
+          "cost_per_task": 3.58,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-4-neon"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 57,
+          "score_unit": "index points",
+          "cost_per_task": 4.36,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-4-neon"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "xhigh",
+          "score": 59,
+          "score_unit": "index points",
+          "cost_per_task": 10.81,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-4-neon"
+        },
+        {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 63.64,
           "score_unit": "%",
@@ -363,8 +569,6 @@
       ],
       "kit_roles": [
         "agy-run.sh hardest",
-        "agy-run.sh review --escalate",
-        "agy-run.sh image --escalate",
         "agy-run.sh task planner --escalate"
       ],
       "price": {
@@ -374,7 +578,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://aistudio.google.com/docs/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -384,9 +588,21 @@
       "context_tokens": null,
       "scores": [
         {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 55,
+          "score_unit": "index points",
+          "cost_per_task": 8.75,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-4-carbon"
+        },
+        {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 64.14,
           "score_unit": "%",
@@ -412,7 +628,7 @@
         "google-ai-agy"
       ],
       "kit_roles": [
-        "agy-run.sh task executor"
+        "agy-run.sh task executor (fallback)"
       ],
       "price": {
         "input": 1.5,
@@ -421,7 +637,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://aistudio.google.com/docs/pricing#gemini-4-hydrogen",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -432,9 +648,21 @@
       "context_tokens": null,
       "scores": [
         {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 47,
+          "score_unit": "index points",
+          "cost_per_task": 2.19,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-4-hydrogen"
+        },
+        {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 53.53,
           "score_unit": "%",
@@ -444,7 +672,7 @@
           "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
         }
       ],
-      "notes": "Hydrogen executes tasks for both Antigravity orchestrator presets."
+      "notes": "Orchestrator falls back to it where Gemini Helium isn't available."
     },
     {
       "id": "gemini-helium",
@@ -460,7 +688,8 @@
         "google-ai-agy"
       ],
       "kit_roles": [
-        "agy-run.sh fast"
+        "agy-run.sh fast",
+        "agy-run.sh task executor"
       ],
       "price": {
         "input": 1.5,
@@ -469,7 +698,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://aistudio.google.com/docs/pricing#gemini-helium",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -480,9 +709,45 @@
       "context_tokens": null,
       "scores": [
         {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "low",
+          "score": 25,
+          "score_unit": "index points",
+          "cost_per_task": 0.27,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-helium"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "medium",
+          "score": 40,
+          "score_unit": "index points",
+          "cost_per_task": 0.91,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-helium"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 50,
+          "score_unit": "index points",
+          "cost_per_task": 2.25,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gemini-helium"
+        },
+        {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 46.97,
           "score_unit": "%",
@@ -492,7 +757,7 @@
           "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
         }
       ],
-      "notes": "The Antigravity wrapper selects low for fast and medium for fast --escalate."
+      "notes": "Default executor for Antigravity's Orchestrator. The wrapper selects low for fast and medium for fast --escalate."
     },
     {
       "id": "gemini-pro-orchestrator-neon",
@@ -513,7 +778,7 @@
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Antigravity CLI preset with Gemini 4 Neon as planner and Gemini 4 Hydrogen as executor."
+      "notes": "Antigravity CLI preset: Gemini 4 Neon plans, Gemini Helium executes."
     },
     {
       "id": "gemini-pro-orchestrator",
@@ -534,7 +799,7 @@
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Antigravity CLI preset with Gemini 4 Carbon as planner and Gemini 4 Hydrogen as executor."
+      "notes": "Antigravity CLI preset: Gemini 4 Carbon plans, Gemini Helium executes."
     },
     {
       "id": "gpt-6.3-astra",
@@ -565,7 +830,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -579,9 +844,69 @@
       "context_tokens": 272000,
       "scores": [
         {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "low",
+          "score": 39,
+          "score_unit": "index points",
+          "cost_per_task": 0.41,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "medium",
+          "score": 54,
+          "score_unit": "index points",
+          "cost_per_task": 1.2,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 58,
+          "score_unit": "index points",
+          "cost_per_task": 2.39,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "xhigh",
+          "score": 59,
+          "score_unit": "index points",
+          "cost_per_task": 3.38,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "max",
+          "score": 61,
+          "score_unit": "index points",
+          "cost_per_task": 8.71,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+        },
+        {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 71.72,
           "score_unit": "%",
@@ -620,7 +945,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -634,56 +959,68 @@
       "scores": [
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "low",
           "score": 36,
           "score_unit": "index points",
           "cost_per_task": 0.22,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
         },
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "medium",
           "score": 48,
           "score_unit": "index points",
           "cost_per_task": 0.47,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
         },
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "high",
           "score": 51,
           "score_unit": "index points",
           "cost_per_task": 0.65,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
         },
         {
           "benchmark": "Artificial Analysis Intelligence Index",
-          "version": "v5.1",
-          "date": "2026-12-20",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "xhigh",
+          "score": 52,
+          "score_unit": "index points",
+          "cost_per_task": 0.73,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
           "effort": "max",
           "score": 54,
           "score_unit": "index points",
           "cost_per_task": 1.14,
           "cost_unit": "USD per task",
           "harness": null,
-          "source_url": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-gpt-6-2-sol"
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
         },
         {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 58.08,
           "score_unit": "%",
@@ -719,7 +1056,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -729,7 +1066,32 @@
         "max"
       ],
       "context_tokens": 272000,
-      "scores": [],
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "low",
+          "score": 9,
+          "score_unit": "index points",
+          "cost_per_task": 0.005,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-luna"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "max",
+          "score": 24,
+          "score_unit": "index points",
+          "cost_per_task": 0.27,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/gpt-6-luna"
+        }
+      ],
       "notes": "Resolved by the Codex fast tier from the live model list. Context and efforts refer to Codex CLI."
     },
     {
@@ -759,7 +1121,7 @@
         "per": "1M tokens",
         "notes": "Below 200,000 input tokens. Long-context rates are $4 / $12.",
         "source_url": "https://docs.grok.com/developers/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": [
         "low",
@@ -768,7 +1130,44 @@
         "xhigh"
       ],
       "context_tokens": 500000,
-      "scores": [],
+      "scores": [
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "low",
+          "score": 28,
+          "score_unit": "index points",
+          "cost_per_task": 4.38,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/grok-4-7"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 34,
+          "score_unit": "index points",
+          "cost_per_task": 13.13,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/grok-4-7"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "xhigh",
+          "score": 34,
+          "score_unit": "index points",
+          "cost_per_task": 16.07,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/grok-4-7"
+        }
+      ],
       "notes": "The Grok Build wrapper resolves the newest plain version and uses SuperGrok quota. The usage report calls this model grok-4.7-build."
     },
     {
@@ -792,12 +1191,12 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Superseded by Fable 5.2. The kit used to list Fable 5.1 as an optional orchestrator; Opus 5.5 is its default."
+      "notes": "Superseded by Fable 5.2. No kit class selects it."
     },
     {
       "id": "claude-fable-5-2",
@@ -820,15 +1219,39 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": 1000000,
       "scores": [
         {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "high",
+          "score": 58,
+          "score_unit": "index points",
+          "cost_per_task": 11.0,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+        },
+        {
+          "benchmark": "Artificial Analysis Intelligence Index",
+          "version": "v5.1.1",
+          "date": "2026-12-30",
+          "effort": "max",
+          "score": 62,
+          "score_unit": "index points",
+          "cost_per_task": 32.67,
+          "cost_unit": "USD per task",
+          "harness": null,
+          "source_url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+        },
+        {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 66.16,
           "score_unit": "%",
@@ -959,7 +1382,48 @@
       "provider": "openai",
       "first_seen": "2026-12-20",
       "status": "candidate",
-      "notes": "Long-context Terra model listed in the Codex catalog. No kit class selects it."
+      "notes": "Listed in the Codex catalog. No kit class selects it. Context and efforts refer to Codex CLI.",
+      "name": "GPT-6.1 Terra",
+      "family": "terra",
+      "tier": "standard",
+      "released": "2026-10-26",
+      "access": [
+        "api",
+        "chatgpt-codex"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 1,
+        "output": 5,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Standard rates for prompts up to 272,000 input tokens.",
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "checked": "2026-12-30"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "context_tokens": 500000,
+      "scores": [
+        {
+          "benchmark": "Vals Terminal-Bench",
+          "version": "4.1",
+          "date": "2026-12-30",
+          "effort": null,
+          "score": 51.01,
+          "score_unit": "%",
+          "cost_per_task": 2.16,
+          "cost_unit": "USD per test",
+          "harness": "mini-swe-agent (avg@3)",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+        }
+      ]
     },
     {
       "id": "claude-opus-5",
@@ -982,12 +1446,12 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Previous kit generation. The current class model is Opus 5.5."
+      "notes": "Earlier kit generation. The current class model is Opus 5.6."
     },
     {
       "id": "claude-sonnet-5",
@@ -1010,12 +1474,12 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Previous kit generation. The current class model is Sonnet 5.5."
+      "notes": "Earlier kit generation. The current class model is Sonnet 5.6."
     },
     {
       "id": "claude-haiku-4-5-20251001",
@@ -1038,7 +1502,7 @@
         "per": "1M tokens",
         "notes": "Standard uncached text rates.",
         "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
@@ -1100,7 +1564,7 @@
       "efforts": null,
       "context_tokens": null,
       "scores": [],
-      "notes": "Listed in agy 1.5.25. The December snapshot lists the Neon and Carbon presets."
+      "notes": "Listed in agy 1.5.25. agy 1.6.6 lists only the Neon and Carbon presets."
     },
     {
       "id": "gpt-6.2-astra",
@@ -1123,7 +1587,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
@@ -1131,7 +1595,7 @@
         {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 65.66,
           "score_unit": "%",
@@ -1164,7 +1628,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
@@ -1192,7 +1656,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
@@ -1200,7 +1664,7 @@
         {
           "benchmark": "Vals Terminal-Bench",
           "version": "4.1",
-          "date": "2026-12-20",
+          "date": "2026-12-30",
           "effort": null,
           "score": 55.56,
           "score_unit": "%",
@@ -1233,7 +1697,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
@@ -1261,7 +1725,7 @@
         "per": "1M tokens",
         "notes": "Standard rates for prompts up to 272,000 input tokens.",
         "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": null,
@@ -1289,7 +1753,7 @@
         "per": "1M tokens",
         "notes": "Below 200,000 input tokens. Long-context rates are $4 / $12.",
         "source_url": "https://docs.grok.com/developers/pricing",
-        "checked": "2026-12-20"
+        "checked": "2026-12-30"
       },
       "efforts": null,
       "context_tokens": 500000,
@@ -1300,13 +1764,36 @@
       "id": "grok-4.5",
       "provider": "xai",
       "first_seen": "2026-12-25",
-      "status": "candidate"
+      "status": "retired",
+      "name": "Grok 4.5",
+      "family": "grok",
+      "tier": "standard",
+      "released": null,
+      "access": [
+        "api",
+        "supergrok"
+      ],
+      "kit_roles": [],
+      "price": {
+        "input": 2,
+        "output": 6,
+        "currency": "USD",
+        "per": "1M tokens",
+        "notes": "Below 200,000 input tokens. Long-context rates are $4 / $12.",
+        "source_url": "https://docs.grok.com/developers/pricing",
+        "checked": "2026-12-30"
+      },
+      "efforts": null,
+      "context_tokens": 500000,
+      "scores": [],
+      "notes": "Older than Grok 4.7; still listed by Grok Build."
     },
     {
       "id": "grok-4.7-build-fast",
       "provider": "xai",
       "first_seen": "2026-12-25",
-      "status": "candidate"
+      "status": "candidate",
+      "notes": "Listed by Grok Build 2.0.31. xAI's pricing page doesn't list it. No kit class selects it."
     }
   ]
 }
