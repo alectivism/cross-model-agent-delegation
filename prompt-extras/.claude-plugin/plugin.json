@@ -1,0 +1,33 @@
+{
+  "name": "prompt-extras",
+  "description": "Small additions to Claude Code: your last reply survives a compaction word for word, running background commands show above the prompt, and pasted images and text can be seen and edited.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Alec Foster",
+    "url": "https://www.alecfoster.com"
+  },
+  "repository": "https://github.com/alectivism/cross-model-agent-delegation",
+  "homepage": "https://www.alecfoster.com/skills",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "keep_last_reply": {
+      "type": "boolean",
+      "title": "Keep the last reply through a compaction",
+      "description": "Hands Claude's last answer back word for word after the conversation is compacted, when the summary left it out.",
+      "default": true
+    },
+    "background_runs": {
+      "type": "boolean",
+      "title": "List running background commands",
+      "description": "Shows each background command above the prompt while it runs, with the time so far and an agent's latest step.",
+      "default": true
+    },
+    "attachments": {
+      "type": "boolean",
+      "title": "Show pasted pictures and text",
+      "description": "Shows a thumbnail of each pasted picture above the prompt, and a button that unfolds a pasted text so you can edit it.",
+      "default": true
+    }
+  }
+}
