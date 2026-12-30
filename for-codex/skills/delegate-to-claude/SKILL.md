@@ -1,99 +1,86 @@
 ---
 name: delegate-to-claude
-description: Use when delegating any task from Codex to the Claude Code CLI (claude -p, "ask Claude", cross-model review, second opinion, offload to Claude, get a Claude verdict) or when choosing a Claude model/effort tier for a worker. Covers single calls and read-only vs write-capable workers. Also reaches Gemini (agy, "ask Gemini") and Grok ("ask Grok") when the Claude Code half of this kit is installed.
+description: Hand work from Codex (or any agent with a shell) to the Claude Code CLI. Use for "ask Claude", "get Claude's verdict", a second opinion or review from another model family, moving work to your Claude subscription, running on a second Claude login, or choosing a Claude model and effort for a worker. Covers one-off calls, follow-up conversations, and read-only or editing workers.
 ---
 
 # Delegating to Claude Code
 
-You are running in Codex. This skill fires when work is better sent to a Claude worker than done here.
+Two reasons to send work to Claude. Another model family catches errors that a second pass by your own family would agree with. And Claude and ChatGPT subscriptions have separate limits, so work moved across doesn't use up yours.
 
-## Core rule
+## One command
 
-Never hand-assemble `claude -p` flags. Classify the task into one class and run the wrapper. It owns model, effort, permission mode, tool surface, MCP and skill suppression, auth hygiene, and output handling:
+Never put `claude -p` flags together by hand. Pick a class and run the wrapper. It chooses the model, effort, permission mode and tools, leaves out MCP servers and skills, and keeps API keys out of the run.
 
 ```bash
-~/.codex/skills/delegate-to-claude/scripts/claude-run.sh <class> [options] "<full-context prompt>"
-# last stdout line: OUT=<file>  → read that file
+scripts/claude-run.sh <class> [options] "<full-context prompt>"
+# the last line printed is OUT=<file>: read that file
 ```
 
-A PreToolUse-style guard (`scripts/claude-guard.sh`, registration in the repo README) blocks raw `claude -p` from the shell. Bypass only with a `CLAUDE_RAW=1` prefix plus a stated reason, for example a flag the wrapper cannot express such as `--json-schema`.
+The path is relative to this skill's folder.
 
-## Task classes
-
-| Class | Model / effort | Mode | Use for |
+| Class | Model / effort | May edit files | Use for |
 |---|---|---|---|
-| `commit` | haiku / low | read-only | commit messages, renames, trivial mechanical |
-| `implement` | sonnet / high | write | small, fully specified code change |
-| `explore` | sonnet / medium | read-only | ambiguous, needs repo exploration or judgment |
-| `ingest` | haiku / medium | read-only | long-context read-heavy extraction |
-| `review` | sonnet / high | read-only | review, second opinions, verdicts, architecture |
-| `hardest` | opus / xhigh | read-only | after a cheaper class failed, or genuinely hardest |
+| `commit` | Haiku / low | no | commit messages, renames, trivial mechanical work |
+| `implement` | Sonnet / high | yes | a small, fully specified code change |
+| `explore` | Sonnet / medium | no | a question that needs reading around a repo, or judgment |
+| `ingest` | Haiku / medium | no | long, read-heavy extraction |
+| `review` | Sonnet / high | no | reviews, second opinions, verdicts, architecture |
+| `hardest` | Opus / high | no | a cheaper class failed, or the problem is truly hard |
 
-Options: `--escalate` (one rung up), `--effort low|medium|high|xhigh|max` (effort only, model stays class-pinned), `--write`, `--web`, `-C <dir>`, `-o <file>`, `--json`.
+| Option | What it does |
+|---|---|
+| `--escalate` | one rung up: Sonnet for the Haiku classes, more effort for `implement` and `explore`, Opus for `review` |
+| `--effort <level>` | `low`, `medium`, `high`, `xhigh` or `max`; the model stays |
+| `--write` / `--web` | let a read-only class edit files / add web search and fetch |
+| `--no-tools` | no tools at all, for a prompt that holds text from strangers |
+| `--session`, `--resume <id>` | keep the conversation (prints `SESSION=<id>` before `OUT=`) / continue it |
+| `--login <name>` | run on another Claude login, through its `claude-<name>` launcher |
+| `--allow-account-switch` | with `--resume`: continue a conversation another account started |
+| `--budget <usd>` or `none` | stop once the run has cost this much at API prices. Default 20, or `CLAUDE_RUN_BUDGET_USD` |
+| `-C <dir>`, `-o <file>`, `--json` | working folder / output file / Claude's raw JSON result |
 
-Use `--escalate` after a failure, or upfront when a wrong verdict would trigger something irreversible or outward-facing; state which reason applies. Use `--effort` the same way: class defaults hold unless you say why this task is unusually hard or trivial for its class.
+**Run it outside Codex's workspace sandbox:** ask for approval when you start it. Inside the sandbox Claude Code can't reach its login or the network, and OUT says `Not logged in` even though the user is signed in.
 
-Deviating from the mapping means passing a different class, not different flags. If no class fits, say so instead of improvising.
+Exit status: 0 worked, 1 failed (the reason is in OUT), 2 bad usage or something isn't installed.
 
-## Why send work to Claude at all
+- **Choose a class, not flags.** If none fits, say so. Use `--escalate` after a cheaper run failed, or up front when a wrong answer would cause something you can't undo, and say which.
+- **More effort is not always better.** On 23 coding tasks Opus 5.5 scored 91.1 at `high` and 90.7 at `xhigh`, for 26% more money ([VulcanBench](https://vulcanbench.com/benchmarks/swe-v4-gemini4-neon-v332.html), 2026-11-21).
+- **The budget is a size limit, not a bill.** A subscription isn't charged for it. It is checked between turns, so a run ends a little over it. OUT says what to look at and how to go on.
+- **Long runs:** start the command in the background and read OUT when it ends.
 
-Two reasons, both structural rather than "Claude is better":
+## What a worker can and can't do
 
-- **Cross-family review:** Two models from the same family share blind spots. A Claude worker reviewing GPT output catches errors a second GPT pass will agree with. This is the highest-value class here, and it's why `review` sits on sonnet/high rather than the cheapest tier that would answer.
-- **Separate quota pools:** ChatGPT and Claude subscriptions bill against different limits. Pushing leaf work across the boundary makes both last longer. When one side reports quota exhaustion, the other is unaffected.
-
-## What read-only actually means here
-
-Read-only classes get `Read,Glob,Grep,TodoWrite` and nothing else. No Bash, no Write, no Edit. This is deliberate and it constrains how you write prompts:
-
-- The worker **cannot run a command**. If the task needs a diff, test output, `git log`, or a build result, run it here and paste it into the prompt.
-- The worker **can** read, glob, and grep any file under the directory you pass with `-C`.
-- Asking a read-only class to change a file returns a one-line refusal, not an error. That is the intended behavior, not a misconfiguration.
-
-`implement` (or any class with `--write`) gets the default tool set in `acceptEdits`, so it can edit files without prompting. Scope it with `-C` and keep the task fully specified.
-
-## Verified facts (2026-07-27, Claude Code 2.1.220; model pins re-verified 2026-09-30 on 2.1.286)
-
-- **Pinned IDs:** `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` (Fable 5.1 is `claude-fable-5-1`, not used by any class).
-- **Aliases can move under you:** On 2.1.220 `--model haiku` was not a documented alias and silently fell through to Sonnet 5, billing at Sonnet with nothing in the output saying so. On 2.1.286 it resolves to Haiku 4.5 correctly. The wrapper pins full IDs either way. Check any call yourself with `--output-format json` and read `modelUsage`.
-- **`--strict-mcp-config` is the MCP kill switch**, and it is worth using on every worker call: 123 tools drop to 29 built-ins on a fully-loaded machine. Those 94 tool schemas would otherwise load every turn. `--disable-slash-commands` drops all skills for the same reason.
-- **Do not reach for `--bare`:** It reads like the equivalent of Codex's `--ignore-user-config`, but it also forces auth to `ANTHROPIC_API_KEY` or an `apiKeyHelper` and never reads OAuth or the keychain. On a subscription it either fails outright or quietly bills the API.
-- **The prompt must go on stdin, never as a positional argument:** `--tools`, `--add-dir`, `--allowedTools`, and `--mcp-config` are all variadic, so a trailing positional prompt is swallowed as another value for whichever came last. The symptom is a confusing `Input must be provided either through stdin or as a prompt argument` even though you passed a prompt.
-- **Plan mode is the wrong lock for a worker:** `--permission-mode plan` does block writes including through Bash, but it also brings the interactive plan-mode framing: workers write plan documents into `~/.claude/plans/` and end on "shall I proceed?" instead of answering. Dropping Bash from the tool list is the stronger lock and the quieter one.
-- **There is no `-C`:** The CLI has no working-directory flag; the wrapper `cd`s and passes `--add-dir`.
-- **CLAUDE.md auto-discovery is on:** A worker started in a directory inherits that project's `CLAUDE.md`. Usually useful, occasionally not: point `-C` at the tree you actually want it reading.
-
-## Gemini and Grok from Codex (optional)
-
-This skill ships no Gemini or Grok wrapper of its own. If you also copied the Claude Code half to `~/.claude/skills/cross-model-delegation`, its wrappers run from a Codex shell the same way `claude-run.sh` does, and their last stdout line is also `OUT=<file>`. Unlike `claude-run.sh`, they keep follow-up conversations: `--session` prints `SESSION=<id>` before `OUT=`, and `--resume <id>` continues it. Options go before the class:
-
-```bash
-~/.claude/skills/cross-model-delegation/scripts/agy-run.sh --session review "Critique this plan: ..."
-~/.claude/skills/cross-model-delegation/scripts/grok-run.sh review "Critique this plan: ..."
-```
-
-- **Gemini (`agy-run.sh`):** `review` and `prose` on Gemini 4 Neon, `hardest` on Gemini 4 Carbon, `task` on Orchestrator (Neon), `fast` on Gemini Helium, and `image`. `--escalate` moves one rung up (Carbon for `review` and `image`, Orchestrator (Carbon) for `task`). agy can write inside a `-C` folder, so pass a scratch copy.
-- **Grok (`grok-run.sh`):** `review`, `prose`, `research` (live web and X search), `task` and `fast`. Every run is read-only, so `-C` can point at the real folder.
-
-Both need the network and write to their own folders (`~/.gemini`, `~/.grok`), so they fail under Codex's workspace sandbox. They exit 1 and say why in OUT: agy cannot write `~/.gemini` or reach the network, and grok cannot start its own read-only sandbox inside Codex's (both checked on 2026-12-06 with `codex sandbox -P :workspace`). Approve running them outside the sandbox when Codex asks, or run Codex with full access.
-
-Setup, models and limits: `references/gemini-agy.md` and `references/grok.md` in that skill.
+- **Read-only means no shell.** Read-only classes get `Read`, `Glob` and `Grep`. If the task needs a diff, test output or `git log`, run it yourself and paste the result into the prompt. The worker can read any file under the `-C` folder.
+- **`implement`, or any class with `--write`, edits files without asking.** Shell commands your Claude settings don't already allow are refused, so run the tests yourself. Point `-C` at the smallest folder that holds the work.
+- **It reads the `CLAUDE.md` files for the folder it runs in, and your Claude Code hooks run.** Point `-C` at the project whose rules should apply.
+- **No MCP servers and no skills.** What the worker needs is in the prompt, in the folder, or on the web with `--web`.
 
 ## Writing the prompt
 
-MCP is off and skills are off, so the worker cannot look anything up beyond the filesystem it can see and, with `--web`, the web. Everything it needs to reason about goes in the prompt or in the `-C` tree. In practice:
+- The worker has seen none of your conversation. Give it the goal, the files, what you already ruled out, and what "done" looks like in one sentence.
+- For a review, ask it to refute: "Find what is wrong with this" gets more than "What do you think?".
+- Name the shape of the answer you want: a list of findings with file and line, a yes or no with the reason, a patch.
+- Its answer is a claim. Run the check yourself before you act on it.
 
-- Paste the diff, the failing output, or the claim to be checked inline.
-- Say what "done" looks like in one sentence.
-- For `review`, frame it adversarially: "try to refute this" beats "what do you think", which returns agreeable prose.
+## Accounts and conversations
 
-## Common mistakes
+- `--login` needs a second login set up as `claude-<name>`. The `claude-accounts` skill in the `cross-model-delegation` plugin does that.
+- Claude Code stops when a conversation started on one account would continue on another, because the whole history is then sent under the second account. Add `--allow-account-switch` only when that is what you want. If the accounts belong to different organizations, ask the user first.
+- `ANTHROPIC_API_KEY` in your shell is not passed on. With it, Claude Code would bill the API instead of the subscription.
 
-| Mistake | Fix |
-|---|---|
-| `--model haiku` | Use the wrapper. Aliases track whatever the CLI calls latest (on 2.1.220 `haiku` silently ran Sonnet). |
-| Prompt as a positional argument | The wrapper puts it on stdin; variadic flags eat trailing args. |
-| Asking a read-only class to run tests | No Bash. Run them here, paste the output. |
-| Starting on `hardest` because the task feels important | `review` is sonnet/high. Escalate after a failure, and say so. |
-| `--bare` to strip config | It breaks subscription auth. Use `--strict-mcp-config`. |
-| Trusting the printed model | Only `--output-format json` → `modelUsage` proves which model ran. |
+## Gemini and Grok
+
+This skill only drives Claude. The `cross-model-delegation` plugin in the same marketplace has wrappers for Gemini (`agy`) and Grok, and they work from Codex too: `codex plugin add cross-model-delegation@cross-model-agent-delegation`, then follow that skill.
+
+## Why the wrapper does what it does
+
+Useful when you must call `claude -p` yourself. Checked on Claude Code 2.1.358, 2026-12-30.
+
+- **Full model ids:** `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6`. An alias such as `haiku` moves to a newer model when Anthropic changes it. `modelUsage` in the JSON result shows which model ran; don't ask the model.
+- **The prompt goes in on stdin.** `--tools`, `--add-dir`, `--allowedTools` and `--mcp-config` take any number of values and swallow a prompt that follows them. The error then says no prompt was given.
+- **`--strict-mcp-config` without `--mcp-config` drops every MCP server.** Their tool definitions would otherwise be sent on every turn.
+- **Not `--bare`.** It drops configuration too, but it ignores a subscription login and wants an API key.
+- **Not plan mode as a lock.** It blocks writes, but the worker then writes a plan and asks whether to go on. Leaving Bash out of the tools is a stronger lock.
+- **There is no working-folder flag.** The wrapper changes folder first.
+
+`scripts/claude-guard.sh` is an optional hook that blocks raw `claude -p` calls and names the wrapper instead. `CLAUDE_RAW=1` in front of a command lets it through. It needs `jq`. Setup is in the plugin's README.
