@@ -17,7 +17,7 @@ Each plugin installs on its own, with one command per app.
 - The one-line Claude Code form needs Claude Code 2.1.275 or later. Inside a session, the same install is `/plugin install <plugin> --marketplace alectivism/cross-model-agent-delegation`.
 - Start a new session afterwards. A running session doesn't load a plugin installed after it started.
 - In Codex, `agent-guards` hooks run only after you open `/hooks` and trust them.
-- One skill, in any agent that reads skills: `npx skills add alectivism/cross-model-agent-delegation --skill <name>`. This copies the skill's folder only: no hooks, agents or panes. The skills are `cross-model-delegation`, `claude-accounts`, `session-control`, `delegate-to-claude`, `orchestrator`, `agent-chats`, `home-chat`, and `handoff`. `agent-guards` and `prompt-extras` are hooks, so they come only as plugins.
+- One skill, in any agent that reads skills: `npx skills add alectivism/cross-model-agent-delegation --skill <name>`. This copies the skill's folder only: no hooks, agents or panes. The skills are `cross-model-delegation`, `claude-accounts`, `session-control`, `delegate-to-claude`, `orchestrator`, `agent-chats`, and `handoff`. `agent-guards` and `prompt-extras` are hooks, so they come only as plugins.
 
 Update and remove:
 
@@ -33,7 +33,7 @@ codex plugin remove <plugin>@cross-model-agent-delegation
 
 - **You use Claude Code and also pay for ChatGPT, Google AI Pro or Ultra, or SuperGrok:** `cross-model-delegation`. Claude keeps the plan and the final word; reviews, long reads and bulk edits go to the other plan.
 - **You use Codex and also pay for Claude:** `delegate-to-claude`.
-- **You keep losing track of several chats:** `chat-orchestrator`. Its `home-chat` skill answers "what's waiting on me?" for your Claude Code chats with no setup. On a Mac with cmux, its `agent-chats` skill also lets one chat open and close the others.
+- **You keep losing track of several chats:** `chat-orchestrator`. Its `orchestrator` skill keeps a numbered list of what waits on you. On a Mac with cmux, its `agent-chats` skill also lets one chat open and close the others.
 - **You let an agent run shell commands and want a check before `rm -r`, `pkill` or `cat .env`:** `agent-guards`.
 - **Compactions lose Claude's last answer, or you want to see your background commands:** `prompt-extras`.
 
@@ -44,10 +44,10 @@ codex plugin remove <plugin>@cross-model-agent-delegation
 | `cross-model-delegation` | `python3` 3.9+, macOS or Linux, and at least one of: the Codex CLI on a ChatGPT plan (plus `jq`), the Antigravity CLI (`agy`) on Google AI Pro or Ultra, Grok Build (`grok`) on SuperGrok. A second Claude login for `alt-run.sh`. cmux on macOS for `session-control`. Claude Code 2.1.287+ for `/jobs` | Only the `/jobs` pane, which lists delegated runs every 4 seconds while it is open | Your prompt and the files the worker reads, to OpenAI, Google, xAI or Anthropic, under your own login | Answers in temp files only you can read, run records in `~/.claude/delegated-jobs`, caches in `~/.cache/cross-model-delegation`. Codex `implement` and agy with `-C` can edit the folder you name |
 | `delegate-to-claude` | Claude Code signed in, `python3` | Nothing | Your prompt and the files the worker opens, to Anthropic | Answers in temp files. `implement` and `--write` edit the folder you name |
 | `agent-guards` | `python3` 3.9+ | A check before each shell command and file read; `mask_secrets`, when on, after each tool | Nothing | Nothing, unless you add a settings file |
-| `chat-orchestrator` | `python3` 3.9+ for the scripts. `handoff` needs nothing. `agent-chats` needs macOS with cmux 0.65+. `gh` for pull request checks | Nothing | Nothing over the network except `gh` asking GitHub about pull requests you named. Messages to other chats go through cmux on your Mac | `~/.claude/state/orchestrator/`, `~/.local/state/agent-chats/`, `~/.claude/home-chat.json`, `HANDOFF.md` in your projects |
+| `chat-orchestrator` | `python3` 3.9+ for the scripts. `handoff` needs nothing. `agent-chats` needs macOS with cmux 0.65+. `gh` for pull request checks | Nothing | Nothing over the network except `gh` asking GitHub about pull requests you named. Messages to other chats go through cmux on your Mac | `~/.claude/state/orchestrator/`, `~/.local/state/agent-chats/`, `HANDOFF.md` in your projects |
 | `prompt-extras` | Claude Code 2.1.337+, `python3` 3.9+ and `ps`. macOS for the paste editor | Watches the process list every 4 seconds while a background command runs | Nothing | Nothing |
 
-**What can type into other chats:** `agent-chats` (in `chat-orchestrator`) opens new agent chats in cmux tabs and types messages into chats running in other tabs. `session-control` (in `cross-model-delegation`) types slash commands into its own Claude Code pane only, and only while that Claude is idle and nobody is typing. `home-chat` passes your answers to other Claude Code chats with `SendMessage`. Nothing else here types into a terminal.
+**What can type into other chats:** `agent-chats` (in `chat-orchestrator`) opens new agent chats in cmux tabs and types messages into chats running in other tabs. `session-control` (in `cross-model-delegation`) types slash commands into its own Claude Code pane only, and only while that Claude is idle and nobody is typing. Nothing else here types into a terminal.
 
 **Permission prompts stay on:** Nothing in this repo turns off an agent's permission prompts or sandbox; `scripts/validate.py` refuses a commit that adds a flag for it. Two things do act without asking, inside a folder you name: `implement` and `--write` workers edit files there, and agy with `-C` can run commands there.
 
@@ -292,7 +292,7 @@ for-claude-code/            cross-model-delegation plugin
   hooks/                           the /jobs pane
 for-codex/                  delegate-to-claude plugin: claude-run.sh, claude-guard.sh, Codex agent roles
 guards/                     agent-guards plugin: six checks, mask_secrets, hooks for Claude Code and Codex, agy installer
-chat-orchestrator/          chat-orchestrator plugin: orchestrator, agent-chats, home-chat, handoff
+chat-orchestrator/          chat-orchestrator plugin: orchestrator, agent-chats, handoff
 prompt-extras/              prompt-extras plugin
 models/                     catalog.json behind the price and benchmark tables
 docs/                       CLAUDE.md, AGENTS.md and GEMINI.md rules, agent template, org instruction
