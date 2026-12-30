@@ -155,10 +155,18 @@ class CommandTests(unittest.TestCase):
         groups = catalog.render_catalog(DATA | {"models": [model]})["scores"].split("\n### ")
         self.assertEqual(len(groups), 4)
         for group, heading, unit in zip(groups[1:], ["Other benchmark 1", "Test benchmark 1", "Test benchmark 2"],
-                                        ["USD per query", "USD per test", "USD per solved task"]):
+                                        ["$1.25 per query", "$1.25 per test", "$1.25 per solved task"]):
             self.assertTrue(group.startswith(heading))
             self.assertIn(unit, group)
             self.assertEqual(group.count("GPT-6.2 Sol"), 1)
+
+    def test_render_leaves_retired_models_out_of_both_tables(self):
+        retired = MODEL | {"id": "gpt-6.1-sol", "name": "GPT-6.1 Sol", "status": "retired", "kit_roles": []}
+        tables = catalog.render_catalog(DATA | {"models": [MODEL, retired]})
+        for name, body in tables.items():
+            with self.subTest(table=name):
+                self.assertIn("gpt-6.2-sol", body)
+                self.assertNotIn("gpt-6.1-sol", body)
 
     def test_render_rejects_missing_duplicate_and_overlapping_markers(self):
         for original in (README.replace("<!-- catalog:end -->", ""),

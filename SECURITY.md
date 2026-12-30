@@ -12,7 +12,7 @@ Read the scripts before installing them. They are short on purpose.
 
 ## Reporting a vulnerability
 
-Email **alec@mmaglobal.com** with "cross-model-agent-delegation" in the subject. Include what you found, how to reproduce it, and what an attacker gets. I will acknowledge within a week.
+Report it privately through [GitHub security advisories](https://github.com/alectivism/cross-model-agent-delegation/security/advisories/new), with what you found, how to reproduce it, and what an attacker gets. I will acknowledge within a week.
 
 Things worth reporting:
 

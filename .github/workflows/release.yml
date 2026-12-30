@@ -14,6 +14,8 @@ on:
       - for-codex/.claude-plugin/plugin.json
       - guards/.claude-plugin/plugin.json
       - guards/.codex-plugin/plugin.json
+      - chat-orchestrator/.claude-plugin/plugin.json
+      - prompt-extras/.claude-plugin/plugin.json
   workflow_dispatch:
 
 permissions:
@@ -65,7 +67,7 @@ jobs:
           fi
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           plugins=$(jq -r '[.plugins[] | "\(.name) \(.version)"] | join(", ")' .claude-plugin/marketplace.json)
-          release_paths=(for-claude-code/ for-codex/ .claude-plugin/ .agents/)
+          release_paths=(for-claude-code/ for-codex/ chat-orchestrator/ prompt-extras/ .claude-plugin/ .agents/)
           {
             echo "**Commits:**"
             if [ -n "$prev" ]; then
