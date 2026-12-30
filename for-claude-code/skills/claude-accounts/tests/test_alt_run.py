@@ -17,7 +17,7 @@ GOOD = {"subtype": "success", "is_error": False, "result": "fine", "session_id":
 
 class AltRun(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(dir="/var/tmp")  # not /tmp: the script treats folders there as temporary
         self.addCleanup(self.tmp.cleanup)
         self.home = os.path.realpath(self.tmp.name)
         self.project = os.path.join(self.home, "acme-site")
