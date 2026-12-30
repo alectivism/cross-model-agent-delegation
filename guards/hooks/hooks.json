@@ -61,6 +61,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$AGENT_GUARDS_CONFIG\" ] || grep -qs mask_secrets ~/.config/agent-guards/settings.json; then python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/mask_secrets.py\" --harness claude; fi",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
