@@ -20,13 +20,15 @@
 # Idempotent. Undo: claude-<name> auth logout; rm -rf ~/.claude-<name>
 # ~/.local/bin/claude-<name> (only symlinks and one .claude.json live there).
 set -euo pipefail
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}"; exit 0 ;; esac
 
 NAME="${1:-personal}"
-case "$NAME" in *[!a-zA-Z0-9_-]*|"") echo "setup: name must be letters, digits, - or _" >&2; exit 2 ;; esac
+case "$NAME" in *[!a-zA-Z0-9_-]*|-*|"") echo "setup: name must be letters, digits, - or _, and not start with -" >&2; exit 2 ;; esac
 SRC="${CLAUDE_MAIN_DIR:-$HOME/.claude}"
 DST="$HOME/.claude-$NAME"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# shellcheck disable=SC2206  # CLAUDE_ACCOUNTS_SHARE_EXTRA is a space-separated list: splitting it is the point
 SHARE=(
   CLAUDE.md settings.json settings.local.json keybindings.json
   agents commands skills hooks scripts output-styles plugins

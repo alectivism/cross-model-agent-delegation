@@ -29,18 +29,32 @@ Not shared: the login, claude.ai connectors (each account's own claude.ai settin
 1. `/exit` in the session.
 2. `claude-personal --resume <id>` (or `claude --resume <id>` to go back). `--resume` with no ID opens a picker over every session from both logins.
 
-The full conversation history goes to whichever account continues it. Under cmux, the `session-control` skill runs these steps itself (`session_ctl.py switch <name>`), compacting first when context is large.
+The full conversation history goes to whichever account continues it. Claude Code first asks whether the conversation may continue on the other account, because that account then gets the whole history and its organization's admins may be able to read it. Under cmux, the `session-control` skill runs these steps itself (`session_ctl.py switch <name>`) and leaves that question to the user.
 
 ## Running a task on the second login
 
 Agent-tool subagents always bill the calling login, so a task meant for the second login goes through the wrapper:
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/alt-run.sh [--name personal] [--model M] [--effort E] [--resume ID] [-C dir] "<full-context prompt>"
-# stdout ends: ACCOUNTS ... / SESSION=<id> / OUT=<file>  → Read OUT. Follow up with --resume <SESSION>.
+${CLAUDE_SKILL_DIR}/scripts/alt-run.sh [options] "<full brief>"
+# the last lines printed: SESSION=<id>, then OUT=<file>. Read OUT.
 ```
 
-The child has the same skills and tools but none of this conversation, so write the prompt as a complete brief. Long tasks: run it in the background. A failed run exits 1, shows `is_error=True` on stderr and puts the reason in OUT; raw JSON is at `<OUT>.json`.
+| Option | What it does |
+|---|---|
+| `--name <n>` | which login (default `personal`, or `CLAUDE_ALT_NAME`) |
+| `--model`, `--effort`, `--mode` | default: your settings. `--mode` is a permission mode: `default`, `plan`, `acceptEdits`, `auto` or `dontAsk` |
+| `--budget <usd>` or `none` | stop once the run has cost this much at API prices. Default 20, or `CLAUDE_RUN_BUDGET_USD`. Your plan isn't billed for it: it stops a runaway run |
+| `--mcp all` or `none` | MCP servers and connectors. Default `all`, but `none` in a temp folder, where they rarely help and cost tokens on every turn |
+| `--add-dir <dir>` | another folder the run may use; repeat it for more |
+| `--resume <id>` | continue a session. Claude Code refuses when another account started it. `--allow-account-switch` allows that, and then sends the whole conversation under this login. If the accounts belong to different organizations, ask the user first |
+| `-C <dir>`, `-o <file>` | working folder, output file |
+
+The run has the same skills and tools but none of this conversation, so write a complete brief. A run that spreads out (several sources, several reviewers) is one run that starts its own subagents; tell it to wait for them, because everything it started ends with its turn.
+
+It prints its cost and number of turns. Exit 1 means it failed, and OUT says why. At the budget, OUT says how to go on: look at what it did, then `--resume <id> --budget <more>`. The raw result is at `<OUT>.json`.
+
+**To watch a long run,** start it through the `claude-runner` agent and open `/jobs`. Both come with the `cross-model-delegation` plugin.
 
 ## Usage for both logins
 

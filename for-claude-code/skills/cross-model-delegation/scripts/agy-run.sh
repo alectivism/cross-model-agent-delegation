@@ -3,43 +3,46 @@
 # subscription (Google account login, never an API key) and hand the answer back.
 #
 # Usage: agy-run.sh [options] <class> "<full-context prompt>"
-# Classes (model ids from `agy models`, verified 2026-12-06 on agy 1.5.25):
+# Classes (model ids from `agy models`, verified 2026-12-30 on agy 1.6.6):
 #   prose    Gemini 4 Neon (Medium)      drafting, rewriting, voice and tone critique
-#   review   Gemini 4 Neon (High)        second opinion or critique of a draft, plan, argument or code
-#   hardest  Gemini 4 Carbon (High)      the hardest reasoning: a consequential review, long
-#                                        multi-constraint analysis, security or science questions
-#   task     Orchestrator (Neon)         multi-step investigation of a -C folder:
-#                                        Neon plans and judges, Gemini 4 Hydrogen does the reading
+#   review   Gemini 4 Neon (Medium)      second opinion or critique of a draft, plan, argument or code
+#   hardest  Gemini 4 Carbon (High)      two reviewers disagree on a blocking point, or one last
+#                                        red team before something you can't undo
+#   task     Orchestrator (Neon)         multi-step investigation of a -C folder: Neon plans
+#                                        and judges, a faster Gemini model does the reading
 #   fast     Gemini Helium (Low)         mechanical work, extraction, big-file reads
 #   image    Gemini 4 Neon (Medium)      images: the model writes the brief and agy's
 #                                        image tool renders it (the renderer is fixed)
-# Neon is the default model for writing, review and planning. Carbon is Google's
-# strongest model and uses more of the shared quota per task, so it runs only on
-# `hardest` or --escalate. Neon, Carbon and Helium share agy's
-# "Gemini Models" quota (5h + weekly). agy 1.5.24 and later list no standalone
-# Argon or Gemini 3.8 Flash.
+# Neon is the default. Carbon is Google's strongest model and uses several times more
+# of the shared quota per task, so only `hardest` reaches it (and `task --escalate`,
+# where Carbon plans). Neon, Carbon and Helium share agy's "Gemini Models" quota
+# (5 hours + weekly; `agy usage` shows it).
 # Options:
-#   --escalate     one rung up: prose -> Neon (High), review -> Carbon (High),
-#                  task -> Orchestrator (Carbon), fast -> Helium (Medium),
-#                  image -> Carbon (High); hardest has no higher rung
+#   --escalate     one rung up: prose, review and image -> Neon (High),
+#                  task -> Orchestrator (Carbon), fast -> Helium (Medium);
+#                  hardest has no higher rung
 #   --model <id>   override the class model (any id from `agy models`); wins over --escalate
 #   --session      print SESSION=<conversation id> for later follow-ups
 #   --resume <id>  send a follow-up in that conversation and print SESSION again
-#   -C <dir>       working directory agy may read (default: a fresh empty temp dir)
+#   -C <dir>       folder agy works in (default: a fresh empty temp dir)
 #   -o <file>      output file (default: mktemp)
 #
-# agy sees nothing of the calling conversation and has none of Claude's MCP servers
-# or skills. Headless agy (1.5.12 to 1.5.25) reads and writes freely inside its
-# working dir and denies writes outside it. In the wrapper's default dir, a fresh
-# mktemp dir under $TMPDIR (/var/folders/... on macOS), every write was denied in
-# about 10 runs, so default runs are read-only in practice. A -C dir is writable:
-# pass -C only for a dir agy may change, or a copy. permissions.allow grants via
-# --settings and the trustedWorkspaces list did not change this. Denied actions
-# are listed in OUT.
+# What a run can reach. The wrapper defines its own agy agent for each call, in a temp
+# folder, so your global rules, skills, plugins and MCP servers don't load (that also cut
+# a one-line call from 24,000 input tokens to 5,400 here). It also pins two settings for
+# this call only, whatever your own agy settings say, so a run can't write outside its
+# working folder and nothing is approved wholesale.
+#   without -C   reads and web search only: no shell, no file edits
+#   with -C      a shell and file edits too, and agy can write in that folder. Pass a
+#                folder it may change, or a copy. Writes outside it fail ("operation not
+#                permitted", checked 2026-12-30 on macOS).
+#   image        same as -C, so the picture can be saved
+# agy sees nothing of the calling conversation. Denied actions are listed in OUT.
 # Stdout: SESSION=<id> (with --session or --resume), then OUT=<file> last. Read OUT.
 # Exit status: 0 on success, 1 when the run failed (reason in OUT), 2 on bad usage.
 set -uo pipefail
 umask 077
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}"; exit 0 ;; esac
 die() { echo "agy-run: $*" >&2; exit 2; }
 
 MODEL="" DIR="" OUT="" SESSION=0 RESUME="" ESCALATE=0
@@ -61,11 +64,11 @@ CLASS="$1" PROMPT="$2"
 # DEF is the class model, ESC the --escalate rung.
 case "$CLASS" in
   prose)   DEF=gemini-4-neon-medium         ESC=gemini-4-neon-high ;;
-  review)  DEF=gemini-4-neon-high           ESC=gemini-4-carbon-high ;;
+  review)  DEF=gemini-4-neon-medium         ESC=gemini-4-neon-high ;;
   hardest) DEF=gemini-4-carbon-high         ESC=gemini-4-carbon-high ;;
   task)    DEF=gemini-pro-orchestrator-neon ESC=gemini-pro-orchestrator ;;
   fast)    DEF=gemini-helium-low            ESC=gemini-helium-medium ;;
-  image)   DEF=gemini-4-neon-medium         ESC=gemini-4-carbon-high ;;
+  image)   DEF=gemini-4-neon-medium         ESC=gemini-4-neon-high ;;
   *) die "unknown class $CLASS" ;;
 esac
 if [ "$ESCALATE" = 1 ]; then
@@ -78,20 +81,42 @@ if [ "$ESCALATE" = 1 ]; then
   fi
 fi
 MODEL="${MODEL:-$DEF}"
-command -v agy >/dev/null || die "agy not installed"
-if [ -z "$DIR" ]; then
-  DIR="$(mktemp -d "${TMPDIR:-/tmp}/agy-run.XXXXXX")" || die "cannot create working directory"
+command -v agy >/dev/null || die "agy is not installed: see https://antigravity.google/docs/cli/install , then start agy once and sign in"
+command -v python3 >/dev/null || die "python3 is not installed; this script needs it to read agy's result"
+# This run's own agent definition lives in a temp folder, which is also the working
+# folder when there is no -C.
+LEAN="$(mktemp -d "${TMPDIR:-/tmp}/agy-run.XXXXXX")" || die "cannot create working directory"
+TOOLS='"view_file", "search_web"' ADD=()
+if [ -n "$DIR" ] || [ "$CLASS" = image ]; then
+  TOOLS="$TOOLS, \"run_command\", \"write_to_file\", \"replace_file_content\", \"generate_image\""
 fi
+if [ -n "$DIR" ]; then ADD=(--add-dir "$LEAN"); else DIR="$LEAN"; fi
 [ -d "$DIR" ] || die "no such dir $DIR"
+mkdir -p "$LEAN/.agents/agents" && cat > "$LEAN/.agents/agents/delegated-worker.md" <<AGENT || die "cannot write the agent file in $LEAN"
+---
+name: delegated-worker
+description: One scripted run, without this machine's rules, skills, plugins or MCP servers.
+mainAgent: true
+subagent: false
+tools: [$TOOLS]
+inheritMcp: false
+inheritCustomizations: false
+---
+
+Follow the user's prompt directly, using only the files and context it names. Nobody can answer a question, so put the complete answer in your final message.
+AGENT
 if [ -z "$OUT" ]; then
   OUT="$(mktemp "${TMPDIR:-/tmp}/agy-run.XXXXXX")" || die "cannot create output file"
 fi
 [ -n "$OUT" ] || die "empty output path"
 
+echo "agy-run: class=$CLASS model=$MODEL folder=$DIR" >&2
 # --print=<prompt> goes last: agy's -p takes the next word as its prompt, so
 # `-p --model X` fails, and the equals form keeps a prompt starting with "-"
 # from being read as a flag.
-ARGS=(--model "$MODEL" --output-format json)
+ARGS=(--agent delegated-worker --model "$MODEL" --output-format json --disable-slash-commands
+      --settings '{"toolPermission":"request-review","allowNonWorkspaceAccess":false}'
+      ${ADD[@]+"${ADD[@]}"})
 [ -n "$RESUME" ] && ARGS+=("--conversation=$RESUME")
 # Every exported *_KEY / *_TOKEN variable is unset for this call so an API key in
 # the shell can't take over from the subscription login (agy keeps its own login
@@ -157,5 +182,7 @@ if want_session and ok:
 sys.exit(0 if ok else 1)
 PY
 then STATUS=0; else STATUS=1; fi
+rm -rf "$LEAN/.agents"
+rmdir "$LEAN" 2>/dev/null  # keeps the folder when agy left a file in it, such as an image
 echo "OUT=$OUT"
 exit $STATUS

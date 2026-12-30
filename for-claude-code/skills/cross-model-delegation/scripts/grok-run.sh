@@ -4,19 +4,21 @@
 # the answer back.
 #
 # Usage: grok-run.sh [options] <class> "<full-context prompt>"
-# Classes (model ids from `grok models`, verified 2026-12-04 on grok 1.0.100):
+# Classes (model ids from `grok models`, verified 2026-12-30 on grok 2.0.31):
 #   review    newest grok, medium   fourth-family second opinion or approval on a draft, plan, argument or code
 #   prose     newest grok, medium   critique of reader-facing prose; candidate wording as reference only
 #   research  newest grok, medium   live web + X (Twitter) search, recency checks, "what are people saying"
 #   task      newest grok, medium   multi-step read-only investigation of the files under -C
 #   fast      newest grok, low      extraction, classification, mechanical reads
 # "Newest grok" = grok-models.py resolve: the highest plain grok-X.Y in `grok models`
-# (grok-4.7 on 2026-12-04), cached 24h. GROK_MODEL=<slug> or --model overrides.
+# (grok-4.7 on 2026-12-30), cached 24h. GROK_MODEL=<slug> or --model overrides.
 # grok-<version>-build-fast is faster but costs twice the usage; pass it with --model only when speed matters.
 # Options:
 #   --model <id>      override the class model (any id from `grok models`)
 #   --effort <level>  low | medium | high | xhigh (override the class effort)
 #   --web             allow web + X search in a class that has it off (all but research)
+#                     Search depends on your grok version, plan and settings. A run that had no
+#                     search tool says so in OUT and exits 1; see references/grok.md.
 #   --session         print SESSION=<id> for later follow-ups
 #   --resume <id>     send a follow-up in that session and print SESSION again
 #   -C <dir>          folder Grok may read (absolute paths); it never becomes the working dir
@@ -25,7 +27,8 @@
 #   --max-turns <n>   cap on agent turns (default 40)
 #
 # Every run is read-only by construction:
-#   - built-in tools limited to read_file, grep, list_dir (+ web_fetch for research);
+#   - built-in tools limited to read_file, grep, list_dir (+ web search and fetch for
+#     research and --web);
 #     no shell, no file edits, no subagents; MCP meta-tools removed (--tools alone
 #     keeps search_tool/use_tool: seen 2026-12-04) and MCPTool(*) denied
 #   - --sandbox read-only (macOS Seatbelt): writes only to ~/.grok and temp dirs
@@ -38,6 +41,7 @@
 # Exit status: 0 on success, 1 when the run failed (reason in OUT), 2 on bad usage.
 set -uo pipefail
 umask 077
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}"; exit 0 ;; esac
 die() { echo "grok-run: $*" >&2; exit 2; }
 
 MODEL="" EFFORT="" DIR="" OUT="" SESSION=0 RESUME="" WEB=0 TIMEOUT=1800 MAX_TURNS=40
@@ -75,7 +79,7 @@ TOOLS="read_file,grep,list_dir"
 case "$CLASS" in
   review)   DEF_EFFORT=medium ;;
   prose)    DEF_EFFORT=medium ;;
-  research) DEF_EFFORT=medium WEB=1 TOOLS="$TOOLS,web_fetch" ;;
+  research) DEF_EFFORT=medium WEB=1 ;;
   task)     DEF_EFFORT=medium ;;
   fast)     DEF_EFFORT=low ;;
   *) die "unknown class $CLASS" ;;
@@ -84,9 +88,18 @@ EFFORT="${EFFORT:-$DEF_EFFORT}"
 case "$EFFORT" in low|medium|high|xhigh) ;; *) die "effort must be low, medium, high or xhigh" ;; esac
 GROK="${GROK_PATH:-$HOME/.grok/bin/grok}"
 [[ "$GROK" = /* ]] || GROK="$PWD/$GROK"
-[ -x "$GROK" ] || GROK="$(command -v grok)" || die "grok not installed"
+[ -x "$GROK" ] || GROK="$(command -v grok)" || die "grok is not installed: see https://docs.x.ai/build/overview , then run grok login"
 [[ "$GROK" = /* ]] || GROK="$PWD/$GROK"
 [ -e "$HOME/.grok/auth.json" ] || die "not signed in to grok.com: run \`grok login\` once in a terminal"
+# grok 2.x counts search as an ordinary tool, so it has to be named. 1.x turned it on by
+# itself, and a name it doesn't know can loosen its whole tool list, so 1.x never gets them.
+if [ "$WEB" = 1 ]; then
+  [ "$CLASS" = research ] && TOOLS="$TOOLS,web_fetch"
+  case "$("$GROK" --version 2>/dev/null </dev/null)" in
+    "grok 1."*|"") ;;
+    *) TOOLS="$TOOLS,web_search,XSearch" ;;
+  esac
+fi
 if [ -n "$DIR" ]; then
   [ -d "$DIR" ] || die "no such dir $DIR"
   DIR="$(cd "$DIR" && pwd -P)" || die "cannot open dir $DIR"
@@ -153,6 +166,8 @@ done
 MODEL="${MODEL:-grok-4.7}"
 
 RULES="Headless delegated run. You have read-only tools and cannot edit files, run shell commands or start subagents. Put your complete answer in your final message."
+NO_SEARCH="NO WEB SEARCH TOOL"
+[ "$WEB" = 0 ] || RULES="$RULES This task needs live web search. If none of your own tools can search the web, don't answer from memory and don't try other routes: reply with exactly '$NO_SEARCH' and stop."
 # shellcheck disable=SC2054  # the commas are inside tool lists, not separators
 ARGS=(--prompt-file "$OUT.prompt" --output-format json --model "$MODEL" --effort "$EFFORT"
       --tools "$TOOLS" --disallowed-tools search_tool,use_tool --deny 'MCPTool(*)'
@@ -160,24 +175,34 @@ ARGS=(--prompt-file "$OUT.prompt" --output-format json --model "$MODEL" --effort
 [ "$WEB" = 1 ] || ARGS+=(--disable-web-search)
 ARGS+=(${SID_ARGS[@]+"${SID_ARGS[@]}"})
 
+echo "grok-run: class=$CLASS model=$MODEL effort=$EFFORT web=$WEB" >&2
 [ -n "${TO[0]:-}" ] || echo "grok-run: running with no time limit (timeout and gtimeout are unavailable)" >&2
 # Every exported *_KEY / *_TOKEN variable is unset for this call, so an API key in
 # the shell can never take over from the grok.com login.
-( cd "$WORK" || exit 1
+run_grok() { ( cd "$WORK" || exit 1
   for v in $(compgen -e); do case "$v" in *_KEY|*_TOKEN) unset "$v" 2>/dev/null || : ;; esac; done
   exec env GROK_CLAUDE_AGENTS_ENABLED=0 GROK_CLAUDE_HOOKS_ENABLED=0 GROK_CLAUDE_MCPS_ENABLED=0 \
     GROK_CLAUDE_RULES_ENABLED=0 GROK_CLAUDE_SKILLS_ENABLED=0 \
     GROK_CURSOR_AGENTS_ENABLED=0 GROK_CURSOR_HOOKS_ENABLED=0 GROK_CURSOR_MCPS_ENABLED=0 \
     GROK_CURSOR_RULES_ENABLED=0 GROK_CURSOR_SKILLS_ENABLED=0 \
-    GROK_DISABLE_AUTOUPDATER=1 BROWSER="$GUARD/open" PATH="$GUARD:$PATH" \
-    ${TO[@]+"${TO[@]}"} "$GROK" "${ARGS[@]}" </dev/null ) >"$OUT.json" 2>"$OUT.err"
-RC=$?
+    GROK_DISABLE_AUTOUPDATER=1 GROK_WEB_FETCH="$WEB" BROWSER="$GUARD/open" PATH="$GUARD:$PATH" \
+    ${TO[@]+"${TO[@]}"} "$GROK" "${ARGS[@]}" </dev/null ) >"$OUT.json" 2>"$OUT.err"; }
+# grok 2.x can fail to start its background service when another grok starts at the same
+# moment (seen twice, 2026-12-24). No turn has run by then, so try again, twice at most.
+for pause in 3 6 0; do
+  run_grok; RC=$?
+  [ "$pause" -gt 0 ] && grep -q "background service exited during startup" "$OUT.json" "$OUT.err" || break
+  echo "grok-run: grok's background service did not start; trying again in $pause s" >&2
+  sleep "$pause"
+done
 rm -rf "$GUARD"
-if python3 - "$OUT" "$SID" "$RC" "$TIMEOUT" <<'PY'
+SEARCH=""; [ "$WEB" = 0 ] || SEARCH="$NO_SEARCH"
+if python3 - "$OUT" "$SID" "$RC" "$TIMEOUT" "$SEARCH" <<'PY'
 import json, sys
 from pathlib import Path
 
 out = Path(sys.argv[1]); sid = sys.argv[2]; rc = int(sys.argv[3]); timeout = sys.argv[4]
+no_search = sys.argv[5]  # empty unless this run asked for web search
 err_tail = ""
 try:
     err_tail = " | ".join(
@@ -210,6 +235,11 @@ else:
     if answer:
         body += f"\n\nPartial answer:\n{answer}"
 if stop in ("max_tokens", "refusal"):
+    ok = False
+if ok and no_search and no_search.lower() in answer.lower()[:200]:
+    body = ("grok-run: Grok had no web search tool in this run, so nothing was looked up. "
+            "Check for disable_web_search in ~/.grok/config.toml and that `grok` itself can search; "
+            "the other classes work without it.")
     ok = False
 if sid and ok:
     returned_sid = d.get("sessionId") or d.get("session_id")

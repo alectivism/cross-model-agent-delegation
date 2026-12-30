@@ -9,9 +9,9 @@
 # GPT-6.x, ...) without anyone editing a slug here.
 #
 # Tiers resolve by FAMILY (the size word in the slug), newest generation first:
-#   frontier  newest "astra"  (2026-09-22: gpt-6-astra)   biggest, most capable
-#   standard  newest "sol"    (2026-09-22: gpt-6-sol)     everyday workhorse
-#   fast      newest "luna"   (2026-09-22: gpt-6-luna)    cheap leaf model
+#   frontier  newest "astra"  (2026-12-30: gpt-6.3-astra)  strongest
+#   standard  newest "sol"    (2026-12-30: gpt-6.2-sol)    everyday workhorse
+#   fast      newest "luna"   (2026-12-30: gpt-6-luna)     cheap leaf model
 # "Newest" = highest version parsed from gpt-<version>-<family>, ties broken
 # by catalog priority; any server `upgrade` pointer is then followed.
 #
@@ -31,6 +31,7 @@
 #                                                   from each file's `# codex-tier:` tag
 
 set -euo pipefail
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}"; exit 0 ;; esac
 
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 CACHE="$CODEX_HOME/models_cache.json"
