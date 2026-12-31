@@ -80,6 +80,7 @@ printed before `OUT=`.
 
 - Work that needs its own chat, or a chat that runs others: the `orchestrator`
   and `agent-chats` skills (macOS with cmux).
+- Which of my chats are waiting on me: the `home-chat` skill.
 - Work that will outlast this session: keep a HANDOFF.md with the `handoff`
   skill, written before the work and not after it.
 ```
