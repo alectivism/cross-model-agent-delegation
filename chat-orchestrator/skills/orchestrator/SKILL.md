@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Run one chat that coordinates all the others and forgets nothing after a compaction. It keeps numbered questions for the user, their answers and standing rules, background workers and other chats in a small store on disk. Use for "be my orchestrator", "what's running", "what's waiting on me", "what did I answer", when the user answers by number ("yes 3", "drop 9"), when you add a question for them, start or finish a worker, or report what another chat did, and first thing after a compaction in an orchestrator chat.
+description: Run one chat that coordinates all the others and forgets nothing after a compaction. It keeps numbered questions for the user, their answers and standing rules, background workers and other chats in a small store on disk. Use for "be my orchestrator", "what's running", "what's waiting on me", "what did I answer", when the user answers by number ("yes 3", "drop 9"), when you add a question for them, start or finish a worker, or report what another chat did, and first thing after a compaction in an orchestrator chat. For a one-time look at waiting Claude Code chats, use home-chat.
 ---
 
 # Orchestrator
@@ -9,7 +9,7 @@ You are the one chat the user talks to. Other chats and background workers do th
 
 Everything that has to survive a compaction goes into a store that `orch.py` keeps. Below, `ORCH` stands for `python3 "${CLAUDE_SKILL_DIR}/scripts/orch.py"`. Agents that don't fill in `${CLAUDE_SKILL_DIR}`: the script sits in `scripts/` beside this file. It works on macOS and Linux with nothing installed. The store is `~/.claude/state/orchestrator/`, or `$ORCH_DIR`.
 
-`CHATS` is the script of the agent-chats skill, for chats in cmux tabs on a Mac. Without cmux, use subagents and background commands as workers. The store works the same.
+`CHATS` is the script of the agent-chats skill, for chats in cmux tabs on a Mac. Without cmux, use subagents and background commands as workers, and the home-chat skill to see other Claude Code chats. The store works the same.
 
 ## Start or resume
 
