@@ -346,6 +346,12 @@ class Closing(Fake):
         self.assertIn(f"Not closed: {why}", self.run_it("close", r["id"], code=1))
         self.assertEqual(self.calls("close-surface", "close-workspace"), [])
 
+    def test_what_counts_as_finished(self):
+        for line in ("Safe to close: merged", "Safe to close", "\U0001f7e2 **Safe to close:** merged, after review", "Safe to close. The fix is live.", "Safe to close: no open work left"):
+            self.assertTrue(self.chats.SAFE.match(line), line)
+        for line in ("Safe to close once CI passes", "Safe to close: after the deploy has finished", "Safe to close: not yet", "Safe to close: no, a job runs", "Safe to close once you merge", "Safe to close?"):
+            self.assertFalse(self.chats.SAFE.match(line), line)
+
     def test_closes_a_finished_chat(self):
         r = self.child()
         self.finishes(r)
