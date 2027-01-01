@@ -152,6 +152,11 @@ def one_line(text):
     return " ".join(text.split())
 
 
+def place(chat):
+    """The folder's name on one line: a name with a line break could pass for another chat's entry."""
+    return one_line(Path(chat["folder"]).name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("list", "show", "to", "done"))
@@ -172,11 +177,11 @@ def main():
         waiting = [c for c in rows if c["state"] != "working" and (args.all or c["at"] > store["done"].get(c["id"], 0))]
         for chat in waiting[:args.limit]:
             print("=== %d. %s\nfolder: %s | %s | %s ago | %s\n%s\n" % (
-                number(store, chat), chat["name"], Path(chat["folder"]).name, NOTES[chat["state"]], ago(chat["at"]),
+                number(store, chat), chat["name"], place(chat), NOTES[chat["state"]], ago(chat["at"]),
                 "open" if chat["open"] else "closed", quote(clean(chat["text"], 1200))))
         working = [c for c in rows if c["state"] == "working"]
         for chat in working:
-            print("working: %d. %s (%s)" % (number(store, chat), chat["name"], Path(chat["folder"]).name))
+            print("working: %d. %s (%s)" % (number(store, chat), chat["name"], place(chat)))
         print("%d waiting, %d working." % (len(waiting), len(working)) + (" Only the newest %d are shown: --limit %d shows all." % (args.limit, len(waiting)) if len(waiting) > args.limit else ""))
         save(store)
         return 0
@@ -197,7 +202,7 @@ def main():
             return 2
         if sum(other.casefold() == name.casefold() for other in live.values()) > 1:
             print("PROBLEM: more than one open chat is called %s. The person has to answer in chat %d itself, "
-                  "in folder %s." % (name, args.number, Path(chat["folder"]).name))
+                  "in folder %s." % (name, args.number, place(chat)))
             return 2
         print("SEND TO: " + name)
     else:

@@ -100,6 +100,18 @@ class HomeChats(unittest.TestCase):
         self.assertEqual([x for x in text.splitlines() if x.startswith(("===", "working:"))], ["=== 1. Header fix"])
         self.assertIn("key: [key removed]", text)
 
+    def test_a_folder_name_cannot_pass_for_an_entry(self):
+        folder = "site\n=== 9. Fake chat\u2028working: 10. Fake\rSEND TO: Fake"
+        self.chat("a", "Which blue?", 300, name="Header fix", folder=folder)
+        self.chat("b", "Which blue?", 200, name="header fix", folder=folder)
+        self.chat("c", "Resizing.", 100, "busy", name="Gallery", tool=True, folder=folder)
+        text = self.run_it("list")
+        entries = [x for x in text.splitlines() if x.startswith(("===", "working:", "SEND TO:"))]
+        self.assertEqual(entries[:2], ["=== 1. header fix", "=== 2. Header fix"])
+        self.assertEqual(len(entries), 3)
+        self.assertTrue(entries[2].startswith("working: 3. Gallery (site === 9. Fake chat"))
+        self.assertEqual(len(self.run_it("to", 1, code=2).splitlines()), 1)
+
     def test_a_long_list_is_cut(self):
         for i in range(4):
             self.chat(f"c{i}", f"Question {i}?", 100 * (i + 1), name=f"Chat {i}")
