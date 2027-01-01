@@ -48,7 +48,9 @@ Safe to close: <why>      (nothing is left to do, and nothing runs or is schedul
 Needs you: <question>     (something waits on a person)
 Running: <what>           (work goes on in the background)"""
 WOKEN = "A message from another agent chat is waiting"  # how the line starts that wakes an idle Codex or agy
-SAFE = re.compile(r"^[\W_]*safe to close\b(?!.*\b(?:once|if|when|after|until|unless) you\b)", re.I)
+# Finished: no condition ("once CI passes"), no "not yet", no question.
+SAFE = re.compile(r"^[\W_]*safe to close\b(?!.*\b(?:once|if|when|after|until|unless) you\b)"
+                  r"(?![\W_]*(?:(?:once|if|when|after|until|unless|as soon as|not|never)\b|no\s*(?:[,.;:!]|$)))(?!.*\?[\s*_]*$)", re.I)
 RUNNING = re.compile(r"^[\W_]*running\b[\W_]*:", re.I)
 CLOSING = re.compile(r"^[\W_]*(?:safe to close\b|(?:needs you|running)\b[\W_]*:)", re.I)
 TRUST = re.compile(r"trust (?:this folder|the (?:contents|files|authors)|this (?:directory|workspace|project))", re.I)

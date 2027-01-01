@@ -1,7 +1,7 @@
 {
   "name": "chat-orchestrator",
   "description": "One chat that runs your other agent chats. It keeps the questions waiting on you, your standing rules, and the work in progress on disk, so they survive a compaction. With cmux on a Mac it also opens, messages, and closes chats in Claude Code, Codex, Antigravity, and Grok.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": {
     "name": "Alec Foster",
     "url": "https://www.alecfoster.com"
